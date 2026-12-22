@@ -1,0 +1,3 @@
+model,tool,status,layer_time_s,retractions,travel_mm,void_pct,overfill_pct
+annular_bracket,BRPS v1.1 Spiral,OK,35.786,0,0.0,9.71,0.06
+annular_bracket,PrusaSlicer Arachne CLI,SKIPPED_CLI_ABSENT,,,,,

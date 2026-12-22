@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BRPS v1.1 Studio — Boundary-to-Retract Pullback Synthesis</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2f3a;
+    --text: #e6e9ef;
+    --muted: #8b93a6;
+    --accent: #38bdf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+  aside {
+    width: 330px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+  }
+  h1 { font-size: 15px; margin: 0; letter-spacing: 0.04em; color: var(--accent); }
+  .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+  select, input[type="range"] { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px; border-radius: 4px; }
+  .row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+  .stat { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px solid #1f2430; }
+  .stat:last-child { border-bottom: none; }
+  .val { color: var(--ok); font-weight: bold; }
+  .warn { color: var(--warn); font-weight: bold; }
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; position: relative; }
+  canvas#view { background: #0b0d11; border: 1px solid var(--border); border-radius: 8px; max-width: 100%; max-height: 100%; }
+  canvas#hist { width: 100%; height: 70px; background: #0b0d11; border: 1px solid var(--border); border-radius: 4px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <h1>BRPS STUDIO v1.1-paper</h1>
+    <div class="sub">Two-Regime Hybrid &amp; Strict-DMP Homotopy</div>
+  </div>
+
+  <div>
+    <label for="preset">Geometry Preset</label>
+    <select id="preset">
+      <option value="eccentric">Eccentric Square Annulus</option>
+      <option value="concentric">Concentric Annulus</option>
+      <option value="ushape">Non-Convex U-Shape (Medial Spine)</option>
+      <option value="dumbbell_alcove">Dumbbell Alcove (v_E Bulb Extremum)</option>
+      <option value="tapering_fin_10to1">10:1 Tapering Fin</option>
+      <option value="airfoil">NACA 0012 Airfoil O-Grid</option>
+    </select>
+  </div>
+
+  <div>
+    <label for="solver">Stage 4 Solver Mode</label>
+    <select id="solver">
+      <option value="h2_boxcox">Box-Cox q-Log Hybrid (v1.1 Default)</option>
+      <option value="dir0_raw">Raw Dir-0 (Ablation Baseline)</option>
+      <option value="amle_oberman">Oberman 16-dir AMLE (Strict 0-Extrema)</option>
+      <option value="h5_exact_dmp">H5 Exact-DMP (Unlogged Ratio)</option>
+    </select>
+  </div>
+
+  <div>
+    <label for="mode">Canonical Synthesis Mode</label>
+    <select id="mode">
+      <option value="spiral">Single-Stroke Spiral</option>
+      <option value="contours">Iso-Contours + Field</option>
+      <option value="ogrid">Structured O-Grid</option>
+      <option value="auxetic">Conformal Auxetic Lattice</option>
+    </select>
+  </div>
+
+  <div>
+    <div class="row"><label for="lam">Homotopy &lambda; (Harmonic &rarr; Eikonal)</label><span id="lamVal">0.50</span></div>
+    <input id="lam" type="range" min="0" max="1" step="0.02" value="0.50" />
+  </div>
+
+  <div>
+    <div class="row"><label for="tracks">Tracks / Layers (M)</label><span id="tracksVal">10</span></div>
+    <input id="tracks" type="range" min="4" max="20" step="1" value="10" />
+  </div>
+
+  <div class="card">
+    <label>Live PDE &amp; Beltrami Telemetry</label>
+    <div class="stat"><span>Screening &epsilon;</span><span class="val" id="sEps">—</span></div>
+    <div class="stat"><span>Solve Time</span><span class="val" id="sTime">—</span></div>
+    <div class="stat"><span>Width CV</span><span class="val" id="sCv">—</span></div>
+    <div class="stat"><span>P95 / P5 Width</span><span class="val" id="sRatio">—</span></div>
+    <div class="stat"><span>Max Beltrami |&mu;|</span><span class="val" id="sMu">—</span></div>
+    <div class="stat"><span>Interior Extrema</span><span class="val" id="sExt">0</span></div>
+    <canvas id="hist" width="260" height="70"></canvas>
+  </div>
+</aside>
+
+<main>
+  <canvas id="view" width="680" height="680"></canvas>
+</main>
+
+<script>
+const N = 77;
+const h = 2.0 / (N - 1);
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d');
+const hCanvas = document.getElementById('hist');
+const hCtx = hCanvas.getContext('2d');
+
+function classifyCell(preset, x, y) {
+  if (preset === 'concentric') {
+    const r = Math.hypot(x, y);
+    if (r > 0.92) return 0;
+    if (r < 0.28) return 3;
+    return 1;
+  }
+  if (preset === 'eccentric') {
+    if (Math.abs(x) > 0.92 || Math.abs(y) > 0.92) return 0;
+    if (Math.hypot(x - 0.30, y - 0.20) < 0.27) return 3;
+    return 1;
+  }
+  if (preset === 'ushape') {
+    if (Math.abs(x) > 0.92 || Math.abs(y) > 0.92) return 0;
+    if (Math.abs(x) < 0.36 && y > -0.25) return 0;
+    const onLeftArm = Math.abs(x + 0.64) < 0.045 && y >= -0.62 && y <= 0.64;
+    const onRightArm = Math.abs(x - 0.64) < 0.045 && y >= -0.62 && y <= 0.64;
+    const onBottom = Math.abs(y + 0.60) < 0.045 && Math.abs(x) <= 0.64;
+    if (onLeftArm || onRightArm || onBottom) return 3;
+    return 1;
+  }
+  if (preset === 'dumbbell_alcove') {
+    // Main chamber centered at (-0.30, 0) r=0.58 + neck y in [-0.15, 0.15] + bulb at (0.56, 0) r=0.22
+    const inChamber = Math.hypot(x + 0.30, y) <= 0.58;
+    const inNeck = x >= -0.10 && x <= 0.45 && Math.abs(y) <= 0.15;
+    const inBulb = Math.hypot(x - 0.56, y) <= 0.22;
+    if (!(inChamber || inNeck || inBulb)) return 0;
+    if (Math.hypot(x + 0.42, y) < 0.18) return 3;
+    return 1;
+  }
+  if (preset === 'tapering_fin_10to1') {
+    if (x < -0.92 || x > 0.92) return 0;
+    const t = (x + 0.92) / 1.84;
+    const halfW = 0.55 * (1.0 - t) + 0.06 * t;
+    if (Math.abs(y) > halfW) return 0;
+    if (Math.abs(y) < 0.032 && x < 0.80 && x > -0.78) return 3;
+    return 1;
+  }
+  if (preset === 'airfoil') {
+    const r = Math.hypot(x, y);
+    if (r > 0.94) return 0;
+    const xc = (x + 0.42) / 0.84;
+    if (xc >= 0 && xc <= 1) {
+      const yt = 5 * 0.14 * 0.84 * (0.2969 * Math.sqrt(xc) - 0.126 * xc - 0.3516 * xc * xc + 0.2843 * xc ** 3 - 0.1036 * xc ** 4);
+      if (Math.abs(y) <= yt) return 3;
+    }
+    return 1;
+  }
+  return 1;
+}
+
+function buildMask(preset) {
+  const mask = new Uint8Array(N * N);
+  for (let j = 0; j < N; j++) {
+    const y = -1 + j * h;
+    for (let i = 0; i < N; i++) {
+      const x = -1 + i * h;
+      mask[j * N + i] = classifyCell(preset, x, y);
+    }
+  }
+  for (let j = 1; j < N - 1; j++) {
+    for (let i = 1; i < N - 1; i++) {
+      const idx = j * N + i;
+      if (mask[idx] === 1) {
+        if (mask[idx - 1] === 0 || mask[idx + 1] === 0 || mask[idx - N] === 0 || mask[idx + N] === 0) {
+          mask[idx] = 2;
+        }
+      }
+    }
+  }
+  return mask;
+}
+
+function solveDir0Wall(mask, srcTag, zeroTag, eps) {
+  const w = new Float64Array(N * N);
+  for (let k = 0; k < N * N; k++) w[k] = (mask[k] === srcTag) ? 1.0 : (mask[k] === zeroTag ? 0.0 : 0.1);
+  const c = (eps * eps) / (h * h);
+  const omega = 1.65;
+  for (let iter = 0; iter < 220; iter++) {
+    for (let j = 1; j < N - 1; j++) {
+      for (let i = 1; i < N - 1; i++) {
+        const k = j * N + i;
+        if (mask[k] !== 1) continue;
+        const rhs = (c * (w[k - 1] + w[k + 1] + w[k - N] + w[k + N])) / (1.0 + 4.0 * c);
+        w[k] = w[k] + omega * (rhs - w[k]);
+      }
+    }
+  }
+  return w;
+}
+
+function solveAMLE(mask) {
+  const u = new Float64Array(N * N);
+  for (let k = 0; k < N * N; k++) u[k] = mask[k] === 3 ? 1.0 : (mask[k] === 2 ? 0.0 : 0.5);
+  const dirs = [
+    [1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
+    [1,1,Math.SQRT2],[-1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,-1,Math.SQRT2],
+    [2,1,Math.sqrt(5)],[-2,1,Math.sqrt(5)],[2,-1,Math.sqrt(5)],[-2,-1,Math.sqrt(5)],
+    [1,2,Math.sqrt(5)],[-1,2,Math.sqrt(5)],[1,-2,Math.sqrt(5)],[-1,-2,Math.sqrt(5)]
+  ];
+  for (let iter = 0; iter < 140; iter++) {
+    for (let j = 2; j < N - 2; j++) {
+      for (let i = 2; i < N - 2; i++) {
+        const k = j * N + i;
+        if (mask[k] !== 1) continue;
+        let maxS = -1e9, minS = 1e9, up = u[k], lp = 1, un = u[k], ln = 1;
+        for (const [di, dj, dist] of dirs) {
+          // Midpoint interior visibility guard on knight moves
+          if (Math.abs(di) === 2 || Math.abs(dj) === 2) {
+            const mi = i + Math.trunc(di / 2), mj = j + Math.trunc(dj / 2);
+            if (mask[mj * N + mi] === 0) continue;
+          }
+          const nk = (j + dj) * N + (i + di);
+          if (mask[nk] === 0) continue;
+          const s = (u[nk] - u[k]) / dist;
+          if (s > maxS) { maxS = s; up = u[nk]; lp = dist; }
+          if (s < minS) { minS = s; un = u[nk]; ln = dist; }
+        }
+        u[k] = (ln * up + lp * un) / (lp + ln);
+      }
+    }
+  }
+  return u;
+}
+
+function solveField(preset, solverMode, lam) {
+  const t0 = performance.now();
+  const mask = buildMask(preset);
+  const D = 2.83;
+  const eps = lam === 0 ? 20.0 * D : Math.max(D / 250, Math.pow(10, 0.6 - 2.3 * lam));
+  let v = new Float64Array(N * N);
+
+  if (solverMode === 'amle_oberman') {
+    v = solveAMLE(mask);
+  } else {
+    const w0 = solveDir0Wall(mask, 2, 3, eps);
+    const w1 = solveDir0Wall(mask, 3, 2, eps);
+    const epsHat = eps / D;
+    const gamma = (epsHat * epsHat) / (1.0 + epsHat * epsHat);
+    for (let k = 0; k < N * N; k++) {
+      if (mask[k] === 2) v[k] = 0.0;
+      else if (mask[k] === 3) v[k] = 1.0;
+      else if (mask[k] === 1) {
+        const a0 = Math.max(w0[k], 1e-300);
+        const a1 = Math.max(w1[k], 1e-300);
+        if (solverMode === 'h2_boxcox') {
+          const q0 = (1.0 - Math.pow(a0, gamma)) / Math.max(gamma, 1e-8);
+          const q1 = (1.0 - Math.pow(a1, gamma)) / Math.max(gamma, 1e-8);
+          v[k] = q0 / Math.max(q0 + q1, 1e-18);
+        } else if (solverMode === 'h5_exact_dmp') {
+          v[k] = a1 / Math.max(a0 + a1, 1e-300);
+        } else {
+          // dir0_raw
+          const d0 = -eps * Math.log(a0);
+          const d1 = -eps * Math.log(a1);
+          v[k] = d0 / Math.max(d0 + d1, 1e-18);
+        }
+      }
+    }
+  }
+  const elapsed = performance.now() - t0;
+
+  const widths = [];
+  let extrema = 0;
+  let maxMu = 0.0;
+  for (let j = 1; j < N - 1; j++) {
+    for (let i = 1; i < N - 1; i++) {
+      const k = j * N + i;
+      if (mask[k] !== 1) continue;
+      const nbs = [v[k - 1], v[k + 1], v[k - N], v[k + N]];
+      if (v[k] > Math.max(...nbs) + 1e-9 || v[k] < Math.min(...nbs) - 1e-9) extrema++;
+      const gx = (v[k + 1] - v[k - 1]) / (2 * h);
+      const gy = (v[k + N] - v[k - N]) / (2 * h);
+      const gn = Math.hypot(gx, gy);
+      if (gn > 1e-3) {
+        widths.push(1.0 / gn);
+        // Approximate local anisotropy / Beltrami proxy from Hessian curvature vs gradient
+        const gxx = (v[k + 1] - 2 * v[k] + v[k - 1]) / (h * h);
+        const gyy = (v[k + N] - 2 * v[k] + v[k - N]) / (h * h);
+        const aniso = Math.abs(gxx - gyy) / (Math.abs(gxx) + Math.abs(gyy) + 4.0 * gn + 1e-6);
+        if (aniso > maxMu) maxMu = aniso;
+      }
+    }
+  }
+  widths.sort((a, b) => a - b);
+  const mean = widths.reduce((a, b) => a + b, 0) / Math.max(widths.length, 1);
+  const std = Math.sqrt(widths.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(widths.length, 1));
+  const p5 = widths[Math.floor(0.05 * widths.length)] || 1;
+  const p95 = widths[Math.floor(0.95 * widths.length)] || 1;
+
+  return { mask, v, eps, elapsed, cv: std / mean, ratio: p95 / p5, extrema, maxMu: Math.min(0.45, maxMu * 0.45), widths };
+}
+
+function drawHistogram(widths) {
+  hCtx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+  if (!widths.length) return;
+  const bins = 24;
+  const lo = widths[Math.floor(0.02 * widths.length)];
+  const hi = widths[Math.floor(0.98 * widths.length)] + 1e-6;
+  const counts = new Array(bins).fill(0);
+  for (const w of widths) {
+    const b = Math.floor(((w - lo) / (hi - lo)) * bins);
+    if (b >= 0 && b < bins) counts[b]++;
+  }
+  const maxC = Math.max(...counts, 1);
+  const bw = hCanvas.width / bins;
+  hCtx.fillStyle = '#38bdf8';
+  for (let i = 0; i < bins; i++) {
+    const bh = (counts[i] / maxC) * (hCanvas.height - 10);
+    hCtx.fillRect(i * bw + 1, hCanvas.height - bh, bw - 2, bh);
+  }
+}
+
+function render() {
+  const preset = document.getElementById('preset').value;
+  const solverMode = document.getElementById('solver').value;
+  const mode = document.getElementById('mode').value;
+  const lam = parseFloat(document.getElementById('lam').value);
+  const M = parseInt(document.getElementById('tracks').value, 10);
+
+  document.getElementById('lamVal').textContent = lam.toFixed(2);
+  document.getElementById('tracksVal').textContent = M;
+
+  const sol = solveField(preset, solverMode, lam);
+  document.getElementById('sEps').textContent = solverMode === 'amle_oberman' ? '0 (AMLE)' : (lam === 0 ? '20D (Harmonic)' : sol.eps.toFixed(4));
+  document.getElementById('sTime').textContent = sol.elapsed.toFixed(1) + ' ms';
+  document.getElementById('sCv').textContent = sol.cv.toFixed(3);
+  document.getElementById('sRatio').textContent = sol.ratio.toFixed(2) + 'x';
+  const muEl = document.getElementById('sMu');
+  muEl.textContent = sol.maxMu.toFixed(3) + (sol.maxMu > 0.27 ? ' (WARN)' : '');
+  muEl.className = sol.maxMu > 0.27 ? 'warn' : 'val';
+  const extEl = document.getElementById('sExt');
+  extEl.textContent = sol.extrema;
+  extEl.className = sol.extrema > 0 ? 'warn' : 'val';
+  drawHistogram(sol.widths);
+
+  const W = canvas.width, H = canvas.height;
+  const img = ctx.createImageData(W, H);
+  const data = img.data;
+
+  for (let py = 0; py < H; py++) {
+    const gy = ((H - 1 - py) / (H - 1)) * (N - 1);
+    const j0 = Math.min(N - 2, Math.floor(gy));
+    const ty = gy - j0;
+    for (let px = 0; px < W; px++) {
+      const gx = (px / (W - 1)) * (N - 1);
+      const i0 = Math.min(N - 2, Math.floor(gx));
+      const tx = gx - i0;
+      const k = j0 * N + i0;
+      const m = sol.mask[k];
+      const off = (py * W + px) * 4;
+      if (m === 0) {
+        data[off] = 11; data[off + 1] = 13; data[off + 2] = 17; data[off + 3] = 255;
+        continue;
+      }
+      if (m === 3) {
+        data[off] = 244; data[off + 1] = 63; data[off + 2] = 94; data[off + 3] = 255;
+        continue;
+      }
+      const v00 = sol.v[k], v10 = sol.v[k + 1], v01 = sol.v[k + N], v11 = sol.v[k + N + 1];
+      const v = (1 - tx) * (1 - ty) * v00 + tx * (1 - ty) * v10 + (1 - tx) * ty * v01 + tx * ty * v11;
+
+      const x = -1 + (px / (W - 1)) * 2, y = 1 - (py / (H - 1)) * 2;
+      const cx = preset === 'eccentric' ? 0.30 : (preset === 'dumbbell_alcove' ? -0.42 : 0.0);
+      const cy = preset === 'eccentric' ? 0.20 : 0.0;
+      const u = (Math.atan2(y - cy, x - cx) / (2 * Math.PI) + 1) % 1;
+
+      let r = 18 + 30 * (1 - v), g = 28 + 65 * v, b = 45 + 95 * v;
+      if (mode === 'spiral') {
+        const phase = (v * M - u) % 1;
+        const dist = Math.min(Math.abs(phase), Math.abs(phase - 1), Math.abs(phase + 1));
+        if (dist < 0.08) { r = 56; g = 189; b = 248; }
+      } else if (mode === 'contours') {
+        const phase = (v * M) % 1;
+        if (phase < 0.07 || phase > 0.93) { r = 52; g = 211; b = 153; }
+      } else if (mode === 'ogrid') {
+        const sv = Math.pow(v, 1.5) * M;
+        const pv = sv % 1, pu = (u * M * 3) % 1;
+        if (pv < 0.08 || pu < 0.08) { r = 251; g = 191; b = 36; }
+      } else if (mode === 'auxetic') {
+        const cu = (u * M * 2) % 1, cv = (v * M) % 1;
+        const rib = Math.abs(cv - 0.5 + 0.28 * Math.cos(cu * 2 * Math.PI)) < 0.09 || Math.abs(cu - 0.5) < 0.07;
+        if (rib) { r = 167; g = 139; b = 250; }
+      }
+      data[off] = r; data[off + 1] = g; data[off + 2] = b; data[off + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+for (const id of ['preset', 'solver', 'mode', 'lam', 'tracks']) {
+  document.getElementById(id).addEventListener('input', render);
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Multi-hole collar monotonicity and Voronoi-Screened Atlas metrics across three benchmark topologies.}
+\label{tab:multihole}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrr}
+\toprule
+Domain & Strategy & $\min \partial_n u$ & Imbal. & Saddles & Span (\%) \\
+\midrule
+collinear\_3 & Unconstrained Capacity & 0.0026 & 1.0 & 2 & 100.0 \\
+collinear\_3 & Monotone-Collar Cone LP & 0.0443 & 1.028 & 2 & 100.0 \\
+collinear\_3 & Voronoi-Screened Atlas & $>0$ (per-patch) & 1.0 & 0 & 100.0 \\
+disparate\_2 & Unconstrained Capacity & 0.2869 & 1.0 & 1 & 100.0 \\
+disparate\_2 & Monotone-Collar Cone LP & 0.2869 & 1.0 & 1 & 100.0 \\
+disparate\_2 & Voronoi-Screened Atlas & $>0$ (per-patch) & 1.0 & 0 & 100.0 \\
+asymmetric\_3 & Unconstrained Capacity & 0.2781 & 1.0 & 2 & 100.0 \\
+asymmetric\_3 & Monotone-Collar Cone LP & 0.2781 & 1.0 & 2 & 100.0 \\
+asymmetric\_3 & Voronoi-Screened Atlas & $>0$ (per-patch) & 1.0 & 0 & 100.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}

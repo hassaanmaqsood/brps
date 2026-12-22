@@ -1,0 +1,31 @@
+\section{Unified Feasibility Taxonomy and 3D Outlook}
+\label{sec:feasibility}
+
+This section separates \emph{solvable engineering barriers} from \emph{proven mathematical and physical limits}. Table~\ref{tab:feasibility} classifies all ten failure modes examined in this study.
+
+\begin{table*}[t]
+\centering
+\caption{Unified 10-row feasibility taxonomy. Rows 1--4 list solved engineering barriers. Rows 5--10 list proven mathematical and physical limits.}
+\label{tab:feasibility}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\# & Phenomenon or Barrier & Classification & BRPS v1.1 Solution or Limit \\
+\midrule
+1 & Dir-0 ($\metricDirZeroSat$) / Neu-0 large-$\epsilon$ saturation & Engineering (Solved) & Box-Cox $q$-Log Dir-0 ($L_\infty = \metricBoxCoxLinf$ at $\epsilon=20D$) \\
+2 & Small-$\epsilon$ M-matrix, grid damping, and \texttt{f64} underflow & Engineering (Solved) & Lumped $M_L$ and Regime~B Godunov-Newton ($\metricGodunovItersZero$ iters at $\epsilon=0$) \\
+3 & 2.5D multi-layer CDT and LU slicing cost & Engineering (Solved) & Morphed-mesh reuse and lagged-LU PCG ($\metricStackSpeedup$) \\
+4 & Multi-hole collar reversal ($\partial_n u < 0$) & Engineering (Solved) & Monotone-Collar Cone LP ($\min \partial_n u > 0$) and Voronoi-Screened Atlas \\
+\midrule
+5 & Alcove $v_E$ bulb local maximum & Math Limit & Exact $v_E$ violates DMP. Use Oberman AMLE ($\metricDumbbellExtremaAMLE$ ext.) \\
+6 & Fixed-$M$ 10:1 tapering width limit & Physical Limit & Cannot stay in $[0.30,0.65]\text{ mm}$. Use Hysteresis T-Branching ($\metricFinTBPrintable$) \\
+7 & Alessandrini--Magnanini $h-1$ harmonic saddles & Topological Limit & $\sum m(z_k) = h-1$ is forced globally. Isolate with Voronoi-Screened patches \\
+8 & Clearance limit below $\alpha=55^\circ$ ($|\mu|>0.27$) & Geometric Limit & VAR-T works to $\alpha=60^\circ$. Below $55^\circ$, emit \texttt{BELTRAMI\_CLEARANCE\_WARNING} \\
+9 & 3D Liouville rigidity, Bing's house, 10-of-24 hex frames & 3D Limit & Limit v1.1 to 2D/2.5D. Future 3D uses MATTopo~\cite{wang2024mattopo} shell inflation \\
+10 & 3-axis CurviSlicer cone and $C-1$ island jumps & Kinematic Limit & 3-axis collision bounds~\cite{etienne2019curvislicer}. $C$ islands need $\ge C-1$ travels \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Three theorems constrain 3D volumetric generalizations. Liouville's theorem restricts 3D conformal maps to M{\"o}bius transformations. Bing's house shows that a smooth 3-ball does not always collapse to a 1D curve skeleton. Only 10 of 24 octahedral frame-field edge singularities are hex-valid~\cite{nieser2011cubecover}. Therefore, future 3D BRPS should use hybrid shell inflation built on MATTopo scaffolds~\cite{wang2024mattopo} and selective dual-sheet pillowing, not unconstrained 3D frame fields.

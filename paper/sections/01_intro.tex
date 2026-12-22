@@ -1,0 +1,22 @@
+\section{Introduction}
+\label{sec:intro}
+
+Many engineering tasks need boundary-conforming coordinates on planar domains. Examples include additive manufacturing (AM) contour toolpaths, architected metamaterials, structured CFD O-grids, and Wave Function Collapse (WFC) tilings. Current tools solve each task with a separate engine and a fixed metric. Adaptive FDM slicers use Euclidean distance fields~\cite{kuipers2020arachne,hornus2020variable}. Conformal microstructure mappers use angle-preserving harmonic coordinates~\cite{quadfoam2020}. CFD meshers use manual multi-block interpolation or boundary-layer extrusion~\cite{gordon1973tfi,geuzaine2009gmsh}.
+
+\textbf{Boundary-to-Retract Pullback Synthesis (BRPS)} unites these tasks in one six-stage pipeline. It separates four layers:
+\begin{itemize}
+  \item \emph{Topology:} retract a polygon $\Omega$ to a zero-area medial spine or multi-hole atlas.
+  \item \emph{Metric geometry:} compute a continuous harmonic-to-Eikonal map $\Phi_\epsilon : [0,1]^2 \to \Omega$.
+  \item \emph{Physical limits:} apply Jacobian clamping, hysteresis branching, and Beltrami distortion gates.
+  \item \emph{Canonical synthesis:} run pluggable pattern operators on $[0,1]^2$.
+\end{itemize}
+
+BRPS v1.1 addresses the failure modes found in our mathematical audit of linear screened-Poisson morphing. This paper makes four contributions:
+\begin{enumerate}
+  \item \textbf{Two-Regime Hybrid Solver.} Raw Dirichlet-0 Hopf-Cole morphing saturates at a $\metricDirZeroSat$ error plateau as $\epsilon \to \infty$. Linear screened-Poisson also fails at small $\epsilon$ because of M-matrix, grid-damping, and \texttt{float64} underflow walls. Regime~A uses Box-Cox $q$-Log Dir-0 for $\epsilon \ge \max(2h, D/250)$. Regime~B uses FSM-warm-started Godunov-Newton down to $\epsilon = 0$. The solver recovers $u_H$ within $L_\infty = \metricBoxCoxLinf$ at $\epsilon = 20D$ and converges in $\metricGodunovItersZero$ iterations at $\epsilon = 0$. It reaches $O(h^{\metricConvRate})$ convergence and runs $\metricSpeedupVsPHarmonic$ faster than $p=8$ harmonic continuation.
+  \item \textbf{Strict-DMP Mode and Multi-Hole Atlases.} On non-convex dumbbell alcoves, the exact distance ratio $v_E$ creates an interior local maximum inside the bulb. An automatic extremum check detects this error and switches to an Oberman 16-direction $\Delta_\infty u = 0$ solver with $\metricDumbbellExtremaAMLE$ interior extrema. For $h \ge 2$ holes, Monotone-Collar Cone LP keeps $\min \partial_n u = \metricMHConMinDn > 0$. The Voronoi-Screened Atlas removes interior patch saddles ($\metricMHVorSaddles$ saddles, $100\%$ collar span).
+  \item \textbf{Fabrication Limits and 2.5D Acceleration.} Hysteresis T-branching reaches $\metricFinTBPrintable$ printability and $\metricFinTBVoid$ void on a 10:1 tapering fin. A fixed track count $M$ reaches only $\metricFinFixedPrintable$. For 2.5D stacks, morphed-mesh reuse and lagged-LU PCG accelerate 20 lofted layers by $\metricStackSpeedup$ ($\metricStackPcgIters$ mean PCG iterations).
+  \item \textbf{Polar-Frame VAR-T Precompensation.} VAR-T adjusts internal re-entrant nodes and strut widths under hard clearance limits. At shear angle $\alpha = 60^\circ$ ($|\mu|=0.268$), it restores $E_x = \metricVarTSixtyEx$, $\nu_{xy} = \metricVarTSixtyNu$, and $|\eta_{xy,x}| = \metricVarTSixtyEta$. Passive pullback retains only $\metricPassiveSixtyEx$ stiffness. Below $\alpha = 55^\circ$, a policy gate emits a clearance warning.
+\end{enumerate}
+
+The build script \texttt{make all} generates every metric in this paper directly from benchmark CSV files. Authors do not copy metrics by hand.

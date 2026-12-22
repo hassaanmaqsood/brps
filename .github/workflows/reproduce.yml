@@ -1,0 +1,90 @@
+name: BRPS v1.1 Reproducibility & Studio Deploy
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "brps-ci-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  reproduce-and-build-paper:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.5.14"
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Sync pinned Python & Gmsh dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Install PrusaSlicer CLI and minimal LaTeX toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            prusa-slicer \
+            libglu1-mesa \
+            libxft2 \
+            libxinerama1 \
+            texlive-latex-base \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-science \
+            texlive-bibtex-extra \
+            latexmk
+
+      - name: Run full verification, benchmarks, figures, and paper compilation
+        run: |
+          uv run make verify
+          uv run make reproduce
+          uv run make figures
+          make paper
+
+      - name: Upload Paper PDF, Benchmark CSVs, and Figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: brps-v1.1-reproducibility-bundle
+          path: |
+            paper/main.pdf
+            benchmarks/results/SUMMARY.md
+            benchmarks/results/*.csv
+            paper/figures/*.pdf
+
+  deploy-studio:
+    needs: reproduce-and-build-paper
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload studio/ as Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: studio
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

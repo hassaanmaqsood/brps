@@ -1,0 +1,3 @@
+strategy,layer_time_s,print_length_mm,travel_distance_mm,retractions,max_pa_velocity_swing_mm_s,mean_corner_vel_drop_mm_s,self_intersections
+BRPS Single-Stroke Spiral,16.844,1708.323,0.0,0.0,144.695,143.993,0
+Classic Concentric Loops,19.203,1706.545,12.942,15.0,145.599,135.903,0

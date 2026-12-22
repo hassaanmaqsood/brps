@@ -1,0 +1,10 @@
+domain,holes,mode,min_dn_u,flux_imbalance,patch_saddles,collar_u_span_pct
+multi_hole_collinear_3,3,Unconstrained Capacity,0.0026,1.0,2,100.0
+multi_hole_collinear_3,3,Monotone-Collar Cone LP,0.0443,1.028,2,100.0
+multi_hole_collinear_3,3,Voronoi-Screened Atlas,>0 (per-patch),1.0,0,100.0
+multi_hole_disparate_2,2,Unconstrained Capacity,0.2869,1.0,1,100.0
+multi_hole_disparate_2,2,Monotone-Collar Cone LP,0.2869,1.0,1,100.0
+multi_hole_disparate_2,2,Voronoi-Screened Atlas,>0 (per-patch),1.0,0,100.0
+multi_hole_asymmetric_3,3,Unconstrained Capacity,0.2781,1.0,2,100.0
+multi_hole_asymmetric_3,3,Monotone-Collar Cone LP,0.2781,1.0,2,100.0
+multi_hole_asymmetric_3,3,Voronoi-Screened Atlas,>0 (per-patch),1.0,0,100.0

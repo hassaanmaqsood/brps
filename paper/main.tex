@@ -1,0 +1,53 @@
+\documentclass[twocolumn,10pt]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{cite}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% Auto-generated zero-hand-copy benchmark metric macros
+\input{tables/metrics.tex}
+
+\title{\textbf{Boundary-to-Retract Pullback Synthesis (BRPS):}\\
+\large A Decoupled Two-Regime Metric Homotopy Architecture for Planar Fabrication, Conformal Metamaterials, and Structured O-Grid Meshing}
+
+\author{Hassaan Maqsood\\
+\small Independent Researcher, Islamabad, Pakistan\\
+\small \texttt{https://github.com/hassaanmaqsood/brps}}
+
+\date{v1.1-paper}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \textbf{Boundary-to-Retract Pullback Synthesis (BRPS) v1.1}. BRPS is a six-stage geometry and PDE framework for 2D planar domains and 2.5D lofted stacks. It maps each domain to periodic canonical coordinates $[0,1]^2$. Downstream operators use $[0,1]^2$ to generate single-stroke toolpaths, conformal metamaterials, structured CFD/FEM O-grids, and periodic Wave Function Collapse tilings.
+
+BRPS separates four concerns: topological retraction, continuous harmonic-to-Eikonal homotopy, Jacobian fabrication limits, and canonical synthesis. Linear screened-Poisson morphing hits three numerical failure walls at small screening length $\epsilon$. Our \textbf{Two-Regime Hybrid Solver} removes those walls. For $\epsilon \ge \max(2h, D/250)$, it uses Box-Cox $q$-Log Dir-0. For smaller $\epsilon$ down to $\epsilon=0$, it uses FSM-warm-started Godunov-Newton in log space. An Oberman 16-direction $\Delta_\infty u = 0$ solver provides a strict discrete maximum principle (DMP) mode.
+
+For domains with $h \ge 2$ holes, BRPS uses Monotone-Collar Cone capacity balancing and a saddle-free Voronoi-Screened Atlas. For sheared metamaterials, Polar-Frame VAR-T precompensation restores auxetic properties down to $\alpha = 60^\circ$ ($|\mu|=0.268$) within clearance limits. In our automated suite, BRPS achieves $O(h^{\metricConvRate})$ convergence, $\metricSpeedupVsPHarmonic$ speedup over $p=8$ harmonic continuation, and $\metricStackSpeedup$ acceleration on a 20-layer stack. It reaches $\metricFinTBPrintable$ printability on a 10:1 tapering fin and $\metricVarTSixtyEx$ stiffness recovery at $\alpha=60^\circ$. We also document six proven mathematical and physical limits.
+\end{abstract}
+
+\input{sections/01_intro.tex}
+\input{sections/02_related_work.tex}
+\input{sections/03_framework.tex}
+\input{sections/04_verification.tex}
+\input{sections/05_validation.tex}
+\input{sections/06_feasibility_taxonomy.tex}
+\input{sections/07_reproducibility.tex}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,48 @@
+\section{Cross-Application Validation}
+\label{sec:validation}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig4_multihole_atlas.pdf}
+  \caption{Minimum collar normal flux $\min_{\Gamma_j} \partial_n u$ for Unconstrained Capacity Balancing and Monotone-Collar Cone LP.}
+  \label{fig:multihole}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig5_am_tapering_and_stack.pdf}
+  \caption{Left: 10:1 tapering fin bead widths for Fixed-$M$ and Hysteresis T-Branching ($\metricFinTBPrintable$ printable, $\metricFinTBVoid$ void). Right: 2.5D stack time for 20 lofted layers ($\metricStackSpeedup$ speedup).}
+  \label{fig:am}
+\end{figure}
+
+\subsection{Additive Manufacturing, 10:1 Fin, and 2.5D Stack}
+On the annular bracket ($R_{\text{in}}=10\text{ mm}, R_{\text{out}}=25\text{ mm}$), single-stroke spiralization removes all $\metricConcRetractions$ inter-loop retractions and produces zero self-intersections. In our CoreXY Klipper simulation, layer time drops from $\metricConcTime\text{ s}$ to $\metricSpiralTime\text{ s}$ ($\metricSpiralTimeSavedPct$ reduction).
+
+On the 10:1 tapering fin ($8.0\text{ mm} \to 0.8\text{ mm}$ over $30\text{ mm}$, Fig.~\ref{fig:am}), a fixed track count $M$ prints only $\metricFinFixedPrintable$ of the part inside $[0.30, 0.65]\text{ mm}$. Hysteresis T-Branching inserts $\metricFinTransitions$ transitions and reaches $\metricFinTBPrintable$ printability with $\metricFinTBVoid$ void.
+
+On the 20-layer lofted stack, morphed-mesh reuse and lagged-LU PCG reduce solve time from $\metricStackBaseMs\text{ ms}$ to $\metricStackAccelMs\text{ ms}$. This is a $\metricStackSpeedup$ speedup with $\metricStackPcgIters$ mean PCG iterations and zero interior extrema. Our PrusaSlicer Arachne CLI harness lives in \texttt{benchmarks/external\_baselines.py}. It runs on every GitHub Actions build and skips cleanly when the CLI binary is absent locally.
+
+\subsection{Multi-Hole Atlases, VAR-T Metamaterials, O-Grids, and WFC}
+\input{tables/tab_multihole.tex}
+\input{tables/tab_metamaterial.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig6_metamaterial_vart.pdf}
+  \caption{Passive pullback and Polar-Frame VAR-T across shear angles $\alpha \in [45^\circ, 90^\circ]$. Shaded regions show the three-zone Beltrami policy gate.}
+  \label{fig:meta}
+\end{figure}
+
+On multi-hole plates (Table~\ref{tab:multihole}, Fig.~\ref{fig:multihole}), Monotone-Collar Cone LP keeps $\min \partial_n u = \metricMHConMinDn > 0$ on every hole. The Voronoi-Screened Atlas produces $\metricMHVorSaddles$ interior patch saddles and $100\%$ collar span.
+
+On re-entrant auxetic honeycombs (Table~\ref{tab:metamaterial}, Fig.~\ref{fig:meta}), passive pullback drops axial stiffness to $\metricPassiveSixtyEx$ at $\alpha=60^\circ$ and $\metricPassiveFortyFiveEx$ at $\alpha=45^\circ$. Polar-Frame VAR-T compensates this loss across $\alpha \in [60^\circ, 90^\circ]$. At $\alpha=60^\circ$ ($|\mu|=0.268$), it restores $E_x = \metricVarTSixtyEx$, $\nu_{xy} = \metricVarTSixtyNu$, and $|\eta_{xy,x}| = \metricVarTSixtyEta$ with clearance $\metricVarTSixtyGap \ge 0.04$. Below $\alpha = 55^\circ$ ($|\mu|>0.27$), VAR-T loses stiffness under the clearance limit and emits \texttt{BELTRAMI\_CLEARANCE\_WARNING}.
+
+\input{tables/tab_ogrid.tex}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig7_feasibility_map.pdf}
+  \caption{Mean Scaled Jacobian for BRPS v1.1 and Gmsh \texttt{BoundaryLayer} on NACA~0012 and a 3-cylinder tube bank.}
+  \label{fig:ogrid}
+\end{figure}
+
+For structured O-grids (Table~\ref{tab:ogrid}, Fig.~\ref{fig:ogrid}), BRPS achieves Mean Scaled Jacobian $\metricOgridConcMeanSJ$ on the concentric annulus and $\metricOgridAirfoilMeanSJ$ on NACA~0012. Gmsh \texttt{BoundaryLayer}~\cite{geuzaine2009gmsh} achieves a higher minimum Jacobian near sharp trailing edges where harmonic branch cuts compress elements. Section~\ref{sec:feasibility} records this limit. Periodic annular WFC achieves $\metricWfcZeroIslandPct$ zero-island connectivity across 80 random seeds.

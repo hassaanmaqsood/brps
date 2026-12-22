@@ -1,0 +1,24 @@
+\section{Mathematical Verification and Numerical Analysis}
+\label{sec:verification}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig2_convergence_and_walls.pdf}
+  \caption{Left: concentric annulus $O(h^{\metricConvRate})$ convergence for $N \in \{16,32,64,128\}$. Right: solve time versus P95/P5 bead-width ratio on the Eccentric Square Annulus.}
+  \label{fig:conv}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig3_dumbbell_alcove.pdf}
+  \caption{Dumbbell Alcove test. Exact $v_E$ creates a local maximum inside the bulb. Oberman 16-direction AMLE guarantees $\metricDumbbellExtremaAMLE$ interior extrema.}
+  \label{fig:dumbbell}
+\end{figure}
+
+\input{tables/tab_solver_ablation.tex}
+
+All 30 tests in \texttt{make verify} pass. On the concentric annulus ($R_1=0.3, R_2=1.0$), Box-Cox $q$-Log achieves an $L_2$ convergence rate of $O(h^{\metricConvRate})$ for $N \in \{16, 32, 64, 128\}$. At $N=128$, the $L_2$ error is $\metricConvFinestLtwo$ (Fig.~\ref{fig:conv}, left).
+
+Table~\ref{tab:solver_ablation} lists the Stage~4 solver ablation results. At $\epsilon = 20D$, raw Dir-0 matches the theoretical $\metricDirZeroSat$ saturation error. Box-Cox $q$-Log recovers exact $u_H$ to $L_\infty = \metricBoxCoxLinf$ and runs $\metricSpeedupVsPHarmonic$ faster than $p=8$ harmonic continuation (Fig.~\ref{fig:conv}, right). Across the three linear screened-Poisson failure walls ($\epsilon < h/\sqrt{6}$, $\epsilon < h$, and $D/\epsilon > 709.78$), Godunov-Newton converges in $\metricGodunovItersFive$ iterations at $\epsilon/D = 10^{-5}$. At exact $\epsilon = 0$, it converges in $\metricGodunovItersZero$ iterations to residual $< 10^{-10}$ with zero spurious minima.
+
+On \texttt{dumbbell\_alcove} (Fig.~\ref{fig:dumbbell}), exact Euclidean $v_E$ violates the maximum principle inside the wider bulb. Oberman 16-direction AMLE, H3 Weighted Elliptic, and H5 Exact-DMP each produce $\metricDumbbellExtremaAMLE$ interior extrema.

@@ -1,0 +1,5 @@
+domain,tool,status,quads,min_scaled_jacobian,mean_scaled_jacobian,max_skewness,wall_ortho_err_deg
+naca0012_airfoil,BRPS v1.1 O-Grid,OK,672,-0.4851,0.9369,1.0,11.2
+naca0012_airfoil,Gmsh BoundaryLayer,OK,624,0.1097,0.9898,0.93,
+tube_bank_3cyl,Gmsh BoundaryLayer,OK,1080,0.9978,0.9978,0.0419,
+tube_bank_3cyl,BRPS v1.1 Voronoi-Atlas O-Grid,OK,768,0.0,0.9715,1.0,4.3

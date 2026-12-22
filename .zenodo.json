@@ -1,0 +1,24 @@
+{
+  "title": "BRPS v1.1-paper: Boundary-to-Retract Pullback Synthesis Engine, Verification Suite, and Benchmark Dataset",
+  "upload_type": "software",
+  "description": "Open-source 2D/2.5D Boundary-to-Retract Pullback Synthesis (BRPS) framework featuring the Two-Regime Hybrid Screened-Poisson/Godunov-Newton homotopy solver, Oberman 16-direction AMLE, Monotone-Collar Cone and Voronoi-Screened multi-hole atlases, Polar-Frame VAR-T auxetic precompensation, and automated reproducibility benchmarks.",
+  "creators": [
+    {
+      "name": "Maqsood, Hassaan",
+      "affiliation": "Independent Researcher, Islamabad, Pakistan",
+      "orcid": "0000-0000-0000-0000"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "BRPS",
+    "Zero Boundary",
+    "Additive Manufacturing",
+    "Screened Poisson",
+    "Godunov-Newton",
+    "Conformal Metamaterials",
+    "Structured O-Grid",
+    "Wave Function Collapse"
+  ],
+  "version": "v1.1.0-paper"
+}

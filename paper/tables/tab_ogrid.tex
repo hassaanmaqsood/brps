@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Structured O-grid quality comparison against Gmsh \texttt{BoundaryLayer} on NACA 0012 and a 3-cylinder tube bank.}
+\label{tab:ogrid}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrr}
+\toprule
+Domain & Tool & Quads & Min SJ & Mean SJ & Max Skew \\
+\midrule
+naca0012\_airfoil & BRPS v1.1 O-Grid & 672 & -0.4851 & 0.9369 & 1.0 \\
+naca0012\_airfoil & Gmsh BoundaryLayer & 624 & 0.1097 & 0.9898 & 0.93 \\
+tube\_bank\_3cyl & Gmsh BoundaryLayer & 1080 & 0.9978 & 0.9978 & 0.0419 \\
+tube\_bank\_3cyl & BRPS v1.1 Voronoi-Atlas O-Grid & 768 & 0.0 & 0.9715 & 1.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}

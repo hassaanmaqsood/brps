@@ -1,0 +1,14 @@
+\section{Reproducibility and Open-Source Availability}
+\label{sec:reproducibility}
+
+All source code (\texttt{core/}, \texttt{backends/}, \texttt{benchmarks/}, and \texttt{studio/}) uses the MIT License. All benchmark geometries (\texttt{datasets/}) and generated figures use the CC-BY-4.0 license. The files \texttt{pyproject.toml} and \texttt{uv.lock} pin exact dependency versions.
+
+Run \texttt{make all} to reproduce every result in this paper:
+\begin{enumerate}
+  \item \texttt{make verify} runs all 30 verification and adversarial tests.
+  \item \texttt{make reproduce} builds the datasets, STLs, and benchmark CSV files.
+  \item \texttt{make figures} builds every LaTeX table, metric macro, and vector PDF figure.
+  \item \texttt{make paper} compiles this manuscript with \LaTeX{} intermediates stored in \texttt{tmp/}.
+\end{enumerate}
+
+The GitHub Actions workflow \texttt{.github/workflows/reproduce.yml} runs this pipeline on \texttt{ubuntu-24.04} with \texttt{uv}, \texttt{gmsh}, \texttt{prusa-slicer}, and minimal \TeX{}Live. It uploads \texttt{paper/main.pdf}, CSV files, and figures as downloadable artifacts. It also deploys \texttt{studio/index.html} to GitHub Pages. Release \texttt{v1.1.0-paper} includes \texttt{CITATION.cff} and \texttt{.zenodo.json} for Zenodo DOI archiving (placeholder: \texttt{10.5281/zenodo.XXXXXXX}).

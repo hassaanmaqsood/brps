@@ -1,0 +1,12 @@
+\section{Related Work}
+\label{sec:related}
+
+BRPS connects four research areas: grid generation, medial-axis decomposition, adaptive additive manufacturing, and volumetric meshing.
+
+\textbf{Algebraic and elliptic CFD grids}~\cite{gordon1973tfi,geuzaine2009gmsh} map annular domains onto rectangles with Transfinite Interpolation (TFI) or Laplace smoothing. These methods need manual multi-block layouts. They do not automate medial retraction for arbitrary simply connected polygons.
+
+\textbf{Medial-axis and straight-skeleton methods}~\cite{blum1967mat,aichholzer1995straight,quadros2004laytracks} split polygons along medial radii into structured corridors. These methods target meshing only. They do not provide a continuous harmonic-to-Eikonal spacing dial or fabrication synthesis operators.
+
+\textbf{Adaptive additive manufacturing} includes Connected Fermat Spirals~\cite{zhao2016cfs}, Arachne~\cite{kuipers2020arachne}, and Variable-Width Contouring~\cite{hornus2020variable}. These methods compute dense toolpaths from Eikonal or medial-axis distance fields. Kn{\"o}ppel Stripes~\cite{knoppel2015stripe} compute smooth periodic isolines from a complex Hermitian connection-Laplacian. All of these methods use one fixed metric. Eikonal slicers cannot shift continuously toward conformal coordinates for auxetic lattices. Unconstrained stripe solvers also alias when mesh spacing exceeds $d_{\text{nom}}/4$.
+
+\textbf{Conformal microstructures and 3D meshing} include Quad-Foam~\cite{quadfoam2020}, MATTopo~\cite{wang2024mattopo}, and CubeCover~\cite{nieser2011cubecover}. Quad-Foam compensates rhombic shear with inverse-homogenized lookup tables. MATTopo builds topology-preserving 3D medial scaffolds. CubeCover parameterizes 3D volumes with octahedral frame fields. Section~\ref{sec:feasibility} explains three 3D obstructions: Liouville rigidity, Bing's-house non-collapsibility, and 10-of-24 hex-valid singularities. Because of these limits, BRPS v1.1 targets 2D and 2.5D domains only. Future 3D work should use hybrid shell inflation.

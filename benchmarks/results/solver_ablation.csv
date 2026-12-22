@@ -1,0 +1,40 @@
+domain,vertices,method,time_ms,iters,linf_to_uH,width_cv,p95_p5_ratio,interior_extrema
+eccentric_square_annulus,377,Laplace (u_H),0.0,0,0.0000,0.923,10.67,0
+eccentric_square_annulus,377,Dir-0 Raw (eps=20D),3.7,0,0.0791,1.839,27.78,0
+eccentric_square_annulus,377,Neu-0 Raw (eps=0.08),4.89,0,0.1990,0.397,4.2,0
+eccentric_square_annulus,377,H1 De-warped (eps=20D),5.8,0,0.0000,0.923,10.67,0
+eccentric_square_annulus,377,H2 Box-Cox (eps=20D),2.83,0,0.0002,0.924,10.69,0
+eccentric_square_annulus,377,H2 Box-Cox (eps=0.08),3.6,0,0.1988,0.392,4.04,0
+eccentric_square_annulus,377,Hybrid Godunov-Newton (eps=1e-5 D),196.56,4,0.2289,0.356,3.48,0
+eccentric_square_annulus,377,Hybrid Godunov-Newton (eps=0),182.56,4,0.2289,0.356,3.48,0
+eccentric_square_annulus,377,Oberman 16-dir AMLE,759.9,7,0.2350,0.373,3.87,0
+eccentric_square_annulus,377,H3 Weighted Elliptic,5.32,0,0.1062,0.63,6.03,0
+eccentric_square_annulus,377,H5 Exact-DMP (eps=0.08D),6.44,0,0.3063,0.644,19.72,0
+eccentric_square_annulus,377,p-Harmonic (p=8),65.3,0,0.1978,0.416,4.11,0
+eccentric_square_annulus,377,Heat Method (Crane 2013),4.14,0,1.0000,0.157,1.53,1
+u_shape,581,Laplace (u_H),0.0,0,0.0000,0.374,2.7,0
+u_shape,581,Dir-0 Raw (eps=20D),3.44,0,0.0791,0.677,5.78,0
+u_shape,581,Neu-0 Raw (eps=0.08),4.85,0,0.1186,0.279,2.51,0
+u_shape,581,H1 De-warped (eps=20D),6.68,0,0.0000,0.374,2.7,0
+u_shape,581,H2 Box-Cox (eps=20D),3.11,0,0.0002,0.375,2.71,0
+u_shape,581,H2 Box-Cox (eps=0.08),3.48,0,0.1015,0.248,2.06,0
+u_shape,581,Hybrid Godunov-Newton (eps=1e-5 D),256.91,5,0.1588,0.211,1.92,0
+u_shape,581,Hybrid Godunov-Newton (eps=0),232.57,5,0.1589,0.211,1.92,0
+u_shape,581,Oberman 16-dir AMLE,3000.24,5,0.1802,0.216,1.96,0
+u_shape,581,H3 Weighted Elliptic,4.32,0,0.0628,0.281,2.16,0
+u_shape,581,H5 Exact-DMP (eps=0.08D),6.46,0,0.3220,1.414,24.08,0
+u_shape,581,p-Harmonic (p=8),53.24,0,0.1566,0.221,1.89,0
+u_shape,581,Heat Method (Crane 2013),4.67,0,1.0000,0.294,1.83,2
+dumbbell_alcove,314,Laplace (u_H),0.0,0,0.0000,2.525,299.99,0
+dumbbell_alcove,314,Dir-0 Raw (eps=20D),3.12,0,0.0791,2.766,2073.56,0
+dumbbell_alcove,314,Neu-0 Raw (eps=0.08),4.71,0,0.1510,0.765,4.07,0
+dumbbell_alcove,314,H1 De-warped (eps=20D),5.54,0,0.0000,2.524,298.99,0
+dumbbell_alcove,314,H2 Box-Cox (eps=20D),2.7,0,0.0002,2.524,299.22,0
+dumbbell_alcove,314,H2 Box-Cox (eps=0.08),3.18,0,0.1510,0.763,4.3,0
+dumbbell_alcove,314,Hybrid Godunov-Newton (eps=1e-5 D),151.39,5,0.1817,0.623,3.53,0
+dumbbell_alcove,314,Hybrid Godunov-Newton (eps=0),147.33,5,0.1817,0.622,3.53,0
+dumbbell_alcove,314,Oberman 16-dir AMLE,663.93,6,0.1761,1.562,20.09,0
+dumbbell_alcove,314,H3 Weighted Elliptic,3.87,0,0.0906,2.114,69.67,0
+dumbbell_alcove,314,H5 Exact-DMP (eps=0.08D),5.67,0,0.2975,0.854,16.23,0
+dumbbell_alcove,314,p-Harmonic (p=8),55.5,0,0.1602,1.593,17.93,0
+dumbbell_alcove,314,Heat Method (Crane 2013),3.3,0,1.0000,0.281,1.57,0

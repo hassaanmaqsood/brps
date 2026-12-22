@@ -1,0 +1,40 @@
+\section{Mathematical Framework (Stages 1--6)}
+\label{sec:framework}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_pipeline.pdf}
+  \caption{Harmonic-to-Eikonal homotopy on the Eccentric Square Annulus. The Stage~4 Box-Cox $q$-Log Dir-0 operator computes fields at $\epsilon \to \infty$, $\epsilon=0.25$, and $\epsilon=0.05$.}
+  \label{fig:pipeline}
+\end{figure*}
+
+\subsection{Stages 1--3: Hygiene, Retraction, and Triangulation}
+Stage~1 quantizes polygon contours to 64-bit integer coordinates (\texttt{int64}). It removes micro-edges and $180^\circ$ collinear spikes. It sets CCW outer winding and CW hole winding, and checks that no segments intersect.
+
+For simply connected domains ($h=0$), Stage~2 computes a Voronoi medial tree and prunes spikes with Q-MAT stability ratios. It then unfolds the tree into a periodic double cover $\tilde{\Gamma}_1 \cong S^1$ via an Euler tour.
+
+Stage~3 builds a Constrained Delaunay Triangulation and runs intrinsic Delaunay edge flips. After the flips, every off-diagonal cotangent entry satisfies $L_{ij} \le 0$. All screened-Poisson solves use the diagonal lumped mass matrix $M_L$. Consistent mass breaks the M-matrix sign condition when $\epsilon < h/\sqrt{6} \approx 0.408h$.
+
+\subsection{Stage 4: Two-Regime Hybrid Metric Homotopy}
+Raw two-wall screened-Poisson Hopf-Cole morphing~\cite{belyaev2015screened} saturates at large $\epsilon$. Under Dirichlet-0 conditions ($w_k|_{\Gamma_k}=1, w_k|_{\Gamma_{1-k}}=0$), $w_0 \to 1 - u_H$ and $w_1 \to u_H$ as $\epsilon \to \infty$. The raw log-ratio converges to $\Psi_\infty(u_H) = \frac{-\ln(1-u_H)}{-\ln(1-u_H) - \ln u_H}$. Its peak error is $\max_s |\Psi_\infty(s)-s| \approx \metricDirZeroSat$. Under Neumann-0 conditions, the ratio converges to a Saint-Venant torsion function instead of $u_H$.
+
+BRPS v1.1 removes both saturation and small-$\epsilon$ failure with a \textbf{Two-Regime Hybrid Solver} (Fig.~\ref{fig:pipeline}):
+\begin{itemize}
+  \item \textbf{Regime A ($\epsilon \ge \max(2h, D/250)$): Box-Cox $q$-Log Dir-0.} The solver factors $(M_L + \epsilon^2 L)w_k = 0$ once and runs two back-solves. It defines $\hat{\epsilon} = \epsilon / D_{\text{ref}}$ and $\gamma = \hat{\epsilon}^2 / (1 + \hat{\epsilon}^2)$. Then it computes
+  \begin{equation}
+    q_k = \frac{1 - w_k^\gamma}{\gamma}, \qquad u_{\text{H2}} = \frac{q_0}{q_0 + q_1}.
+  \end{equation}
+  As $\epsilon \to \infty$, $\gamma \to 1$ and $u_{\text{H2}} \to u_H$. As $\epsilon \to 0$, $\gamma \to 0$ and $q_k \to -\ln w_k$, which recovers $v_E$.
+  \item \textbf{Regime B ($\epsilon < \max(2h, D/250)$ down to $\epsilon = 0$): Godunov-Newton.} Grid damping occurs for $\epsilon < h$, and \texttt{float64} underflow occurs for $D/\epsilon > 709.78$. To avoid both errors, one $O(N)$ Fast Sweeping Method (FSM) pass initializes $d_k^{(0)}$. Then exact M-matrix Newton steps solve the viscous Eikonal PDE
+  \begin{equation}
+    -\epsilon \Delta d_k + |\nabla d_k|^2 = 1 \text{ in } \Omega, \qquad d_k|_{\Gamma_k} = 0
+  \end{equation}
+  with a monotone Kimmel--Sethian acute-triangle Godunov stencil until $\|R\|_\infty < 10^{-10}$. The solver returns $v_\epsilon = d_0/(d_0 + d_1)$.
+\end{itemize}
+
+For a strict discrete maximum principle (DMP) on concave alcoves, BRPS includes \textbf{Oberman 16-direction AMLE}~\cite{oberman2013amle}. It solves $\Delta_\infty u = 0$ with semi-smooth M-matrix Newton steps and checks midpoint visibility on knight-move stencils. BRPS also provides H3 weighted-elliptic and H5 exact-DMP modes. After each solve, an extremum gate checks every interior vertex. If it finds an interior extremum, it switches to AMLE automatically.
+
+\subsection{Multi-Hole Atlases, 2.5D Reuse, and Stage 6 Backends}
+For $h \ge 2$ holes, harmonic fields obey the Alessandrini--Magnanini identity $\sum m(z_k) = h - 1$~\cite{alessandrini1992saddles}. One sparse factorization computes all $h$ harmonic-measure basis functions $\phi_j$ and the capacity matrix $C_{jk} = \int_\Omega \nabla \phi_j \cdot \nabla \phi_k \, dA$. Unconstrained flux balancing can produce negative normal derivatives $\partial_n u < 0$ on hole collars. \textbf{Monotone-Collar Cone LP} adds the constraint $\min_{x \in \Gamma_j} \partial_n u(x; c) \ge \delta_{\min} > 0$ on every hole. The \textbf{Voronoi-Screened Atlas} splits holes along power-diagram bisectors into saddle-free single-hole patches and quantizes seams with Bi-MDF~\cite{bimdf2023}.
+
+For 2.5D lofted stacks, \texttt{solve\_slice\_stack} morphs interior vertices from the previous layer instead of running a new CDT. It solves $(M_L + \epsilon^2 L)$ with warm-started PCG and a lagged sparse LU preconditioner refreshed every 10 layers. Stage~6 connects $[0,1]^2$ to six operators: single-stroke spiralization, hysteresis T-branching, Nyquist-guarded Kn{\"o}ppel stripes ($h \le d_{\text{nom}}/4$), Polar-Frame VAR-T precompensation, periodic WFC, and O-grid export.

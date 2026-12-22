@@ -1,0 +1,29 @@
+# Local temp, build intermediates, logs, and scratch notes (required locally, never committed)
+tmp/
+/tmp/
+
+# Python caches & virtual environments
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# LaTeX build artifacts & logs
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz
+paper/*.lof
+paper/*.lot
+
+# General logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
