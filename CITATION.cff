@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use BRPS or its benchmark suite, please cite this software and the accompanying preprint."
+message: "If you use BRPS or its benchmark suite, please cite this preprint and software repository."
 title: "BRPS: Boundary-to-Retract Pullback Synthesis"
 version: "0.1.0"
 date-released: "2026-12-22"
@@ -18,3 +18,13 @@ keywords:
   - o-grid-meshing
 repository-code: "https://github.com/hassaanmaqsood/brps"
 url: "https://hassaanmaqsood.github.io/brps/"
+preferred-citation:
+  type: article
+  title: "Boundary-to-Retract Pullback Synthesis: A Two-Regime Metric Homotopy Framework for Toolpath Synthesis, Auxetic Unit Cells, and O-Grid Meshing"
+  authors:
+    - family-names: Maqsood
+      given-names: Hassaan
+      affiliation: "Independent Researcher, Islamabad, Pakistan"
+      orcid: "https://orcid.org/0000-0003-2328-7027"
+  year: 2026
+  notes: "Preprint manuscript (paper/main.pdf) archived with full reproducible code and benchmarks on Zenodo."

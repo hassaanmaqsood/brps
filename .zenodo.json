@@ -2,7 +2,9 @@
   "title": "Boundary-to-Retract Pullback Synthesis: A Two-Regime Metric Homotopy Framework for Toolpath Synthesis, Auxetic Unit Cells, and O-Grid Meshing",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "description": "Preprint manuscript, open-source Python reference engine, 32-test verification suite, external baselines (PrusaSlicer 2.7.2 Arachne & Gmsh BoundaryLayer), automated LaTeX paper pipeline, and interactive browser studio for Boundary-to-Retract Pullback Synthesis (BRPS). Features the C1-blended Two-Regime Hybrid Screened-Poisson/Godunov-Newton homotopy solver, graph 16-direction AMLE, Monotone-Collar Cone LP and Voronoi-Screened multi-hole atlases, Polar-Frame VAR-T auxetic precompensation (unit cells and full-part graded brackets), and pure-quad O-grid meshing.",
+  "access_right": "open",
+  "language": "eng",
+  "description": "Preprint manuscript (paper/main.pdf), open-source Python reference engine (core/, backends/), 32-test automated verification suite (tests/), reproducible benchmark datasets and external baselines (PrusaSlicer 2.7.2 Arachne & Gmsh BoundaryLayer in datasets/ and benchmarks/), LaTeX source (paper/), and interactive HTML5 Canvas studio (studio/) for Boundary-to-Retract Pullback Synthesis (BRPS). BRPS decouples 2D planar topology, continuous harmonic-to-Eikonal metric homotopy, distortion/fabrication guards, and canonical synthesis into six stages, featuring a C1-blended Box-Cox q-Log / Godunov-Newton Two-Regime Hybrid Solver, graph 16-direction AMLE, Monotone-Collar Cone LP and Voronoi-Screened multi-hole atlases, Polar-Frame VAR-T auxetic precompensation (unit cells and full-part graded brackets), and 100% pure-quad O-grid meshing.",
   "creators": [
     {
       "name": "Maqsood, Hassaan",
@@ -22,13 +24,7 @@
     "Structured O-Grid Meshing",
     "Computational Geometry"
   ],
-  "version": "v0.1.0",
   "related_identifiers": [
-    {
-      "identifier": "https://github.com/hassaanmaqsood/brps",
-      "relation": "isSupplementTo",
-      "scheme": "url"
-    },
     {
       "identifier": "https://hassaanmaqsood.github.io/brps/",
       "relation": "isDocumentedBy",
