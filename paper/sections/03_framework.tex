@@ -91,12 +91,12 @@ Field $v$ defines concentric rings only. Tracing a spiral or quad grid also requ
 \end{equation}
 Natural Neumann conditions apply on $\Gamma_0$ and $\Gamma_1$, and we pin $u = 0$ at one vertex. Let $w_{ab} = -L_{ab} \ge 0$ be the cotangent weight on edge $(a,b)$ and $s_{ab} \in \{-1, 0, +1\}$ be its signed seam crossing. Assembling $(b_{\text{jump}})_a = \sum_{b \in \mathcal{N}(a)} w_{ab}\, s_{ab}$ gives one sparse linear system $L u = b_{\text{jump}}$ directly on the uncut mesh. When $v$ is harmonic, $\nabla u = \frac{1}{P} R_{90}\nabla v$ exactly. Because $u$ is purely harmonic, $\nabla u \perp \nabla v_\epsilon$ holds strictly only as $\epsilon \to \infty$. Away from that limit, angle drift can fold $\Phi$ near interior extrema. Section~\ref{sec:verification} measures $\det J_\Phi > 0$ across $\epsilon$. For regular fields, exact unit periodicity prevents seam gaps across every $(u,v)$ query.
 
-Vertex pairs $(u_i, v_i)$ define the inverse map $\Phi: [0,1]^2 \to \Omega$. Its Jacobian matrix and an $M$-turn sealed spiral ramp between half-bead wall offsets $v_{\text{in}} = 1/(2M)$ and $v_{\text{out}} = 1 - 1/(2M)$ are:
+Vertex pairs $(u_i, v_i)$ define the inverse map $\Phi: [0,1]^2 \to \Omega$. Set outer offset $v_0 = 1/(2M)$ (near $\Gamma_0$) and inner offset $v_1 = 1 - 1/(2M)$ (near $\Gamma_1$). Its Jacobian matrix and $M$-turn sealed spiral ramp are:
 \begin{equation}
-  J_\Phi = \begin{bmatrix} \partial_u x & \partial_v x \\ \partial_u y & \partial_v y \end{bmatrix}, \quad v_{\text{sp}}(\tau) = v_{\text{in}} + \frac{v_{\text{out}} - v_{\text{in}}}{M - 2}\,\tau,
+  J_\Phi = \begin{bmatrix} \partial_u x & \partial_v x \\ \partial_u y & \partial_v y \end{bmatrix}, \quad v_{\text{sp}}(\tau) = v_0 + \frac{v_1 - v_0}{M - 2}\,\tau,
   \label{eq:jacobian}
 \end{equation}
-for unwrapped ramp coordinate $\tau \in [0, M-2]$ with periodic evaluation $u = \tau \bmod 1$. Prepending one constant-$v$ outer ring at $v_{\text{in}}$ and appending one inner ring at $v_{\text{out}}$ seals both walls into one zero-retraction stroke. Evaluating $\Phi(u, v_{\text{sp}})$ maps the ramp in Fig.~\ref{fig:pipeline}(c) to the spiral in Fig.~\ref{fig:pipeline}(d).
+for unwrapped ramp coordinate $\tau \in [0, M-2]$ with periodic evaluation $u = \tau \bmod 1$. Prepending one constant-$v$ outer ring at $v_0$ and appending one inner ring at $v_1$ seals both walls into one zero-retraction stroke. Evaluating $\Phi(u, v_{\text{sp}})$ maps the ramp in Fig.~\ref{fig:pipeline}(c) to the spiral in Fig.~\ref{fig:pipeline}(d).
 
 \begin{figure*}[t]
   \centering
@@ -129,7 +129,7 @@ Mapping a periodic cell through $F = J_\Phi$ under pure scaling preserves cell a
   F = R F_{\text{loc}}, \qquad |\mu| = \tan\!\left(\frac{\pi}{4} - \frac{\alpha}{2}\right).
   \label{eq:beltrami}
 \end{equation}
-All cell lengths, gaps, and beam widths use normalized units with reference cell height $L_0 = 1$. The baseline $90^\circ$ re-entrant auxetic cell~\cite{gibson1997cellular} ($\nu_{xy} < 0$) uses vertical length $h_c = 1.0$ and inclined length $l_c = 0.65$. Its re-entrant angle is $\theta_0 = 25^\circ$, and its width is $t_0 = 0.060$. Its orthogonal Bravais vectors are $a_1 = (2 l_c \cos\theta_0, 0)$ and $a_2 = (0, 2(h_c - l_c \sin\theta_0))$. Let $\rho$ be solid area fraction and $\rho_0$ be the $90^\circ$ reference fraction. We model the six struts with 2D Euler-Bernoulli beams inside the sheared Bravais lattice $(F_{\text{loc}} a_1, F_{\text{loc}} a_2)$. Each primitive cell has four periodic nodes, with node $0$ pinned against rigid translation. \textbf{Polar-Frame VAR-T} moves the three free nodes ($\Delta x \in [-0.35, 0.35]^6$) and tunes three width groups ($t \in [0.042, 0.095]$) to minimize:
+We normalize all cell lengths, gaps, and beam widths to vertical strut length $h_c = 1.0$. The periodic cell height is $a_{2,y} = 2(h_c - l_c \sin 25^\circ) \approx 1.45$. The baseline $90^\circ$ re-entrant auxetic cell~\cite{gibson1997cellular} ($\nu_{xy} < 0$) uses inclined length $l_c = 0.65$, angle $\theta_0 = 25^\circ$, and width $t_0 = 0.060$. Its orthogonal Bravais vectors are $a_1 = (2 l_c \cos\theta_0, 0)$ and $a_2 = (0, a_{2,y})$. Let $\rho$ be solid area fraction and $\rho_0$ be the $90^\circ$ reference fraction. We model the six struts with 2D Euler-Bernoulli beams inside the sheared Bravais lattice $(F_{\text{loc}} a_1, F_{\text{loc}} a_2)$. Each primitive cell has four periodic nodes, with node $0$ pinned against rigid translation. \textbf{Polar-Frame VAR-T} moves the three free nodes ($\Delta x \in [-0.35, 0.35]^6$) and tunes three width groups ($t \in [0.042, 0.095]$) to minimize:
 \begin{equation}
   \begin{aligned}
     \mathcal{J} &= w_1\!\left(\frac{E_x}{E_x^0}-1\right)^2 + w_2\!\left(\frac{E_y}{E_y^0}-1\right)^2 + w_3(\nu_{xy}-\nu_{xy}^0)^2 \\

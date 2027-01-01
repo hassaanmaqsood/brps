@@ -1,3 +1,5 @@
 mode,layers,vertices_per_layer,total_time_ms,fresh_cdts,morphed_reuses,mean_pcg_iters,speedup,max_extrema
-Fresh CDT + LU (Baseline),20,212,1888.2,20,0,0.0,1.0,0
-Morphed-Mesh + Lagged-LU PCG,20,212,258.4,2,18,3.83,7.31,0
+Fresh CDT + LU (Coarse),20,212,3991.3,20,0,0.0,1.0,0
+Morphed-Mesh + Lagged-LU PCG (Coarse),20,212,475.5,2,18,3.83,8.39,0
+Fresh CDT + LU (Fine),20,1752,22238.5,20,0,0.0,1.0,0
+Morphed-Mesh + Lagged-LU PCG (Fine),20,1752,2927.9,2,18,4.28,7.6,0

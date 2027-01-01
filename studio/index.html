@@ -596,6 +596,7 @@ try {
     <div class="author-meta">
       <span><strong>Hassaan Maqsood</strong></span>
       <span>Independent Researcher, Islamabad, Pakistan</span>
+      <a href="https://orcid.org/0000-0003-2328-7027" target="_blank" rel="noopener">ORCID 0000-0003-2328-7027</a>
       <a href="https://github.com/hassaanmaqsood/brps" target="_blank" rel="noopener">github.com/hassaanmaqsood/brps</a>
     </div>
     <nav class="nav-links" aria-label="Paper sections">
@@ -742,7 +743,7 @@ try {
 
     <section id="verification" class="paper-sec">
       <h2>2. Numerical Verification</h2>
-      <p>On a concentric annulus (r<sub>1</sub> = 0.3, r<sub>2</sub> = 1.0), Box-Cox q-Log converges at O(h<sup>1.99</sup>) in L<sub>2</sub> and reaches 2.00e-6 at N = 128. A C<sup>1</sup> cubic Hermite blend across [0.5&epsilon;*, &epsilon;*] reduces the Regime A/B boundary switch jump from 0.0770 to 0.00002. Across mesh sizes up to V = 8,940 vertices, Box-Cox finishes in 54.80 ms (3.5x faster than two-wall Heat Method at 190.13 ms, 26.9x faster than p = 8 harmonic continuation at 1474.46 ms, vs. 2.5 s for graph AMLE and 5.9 s for offline Godunov-Newton). Table 1 lists cold-run timings (median of 3 runs after flushing the LU cache) on x86_64 (4 cores).</p>
+      <p>On a concentric annulus (r<sub>1</sub> = 0.3, r<sub>2</sub> = 1.0), Box-Cox q-Log converges at O(h<sup>1.99</sup>) in L<sub>2</sub> and reaches 2.00e-6 at N = 128. A C<sup>1</sup> cubic Hermite blend across [0.5&epsilon;*, &epsilon;*] reduces the Regime A/B boundary switch jump from 0.0770 to 0.00002. Across mesh sizes up to V = 8,940 vertices, Box-Cox finishes in 76.57 ms (3.9x faster than two-wall Heat Method at 295.12 ms, 32.7x faster than p = 8 harmonic continuation at 2502.84 ms, vs. 3.7 s for graph AMLE and 9.9 s for offline Godunov-Newton). Table 1 lists cold-run timings (median of 3 runs after flushing the LU cache) on x86_64 (4 cores).</p>
 
       <div tabindex="0" role="region" aria-labelledby="t1-cap" class="table-wrapper">
         <table>
@@ -785,14 +786,14 @@ try {
       <h2>3. Three Engineering Validation Tracks</h2>
 
       <h3>Track 1: Additive Manufacturing &amp; 2.5D Stacks</h3>
-      <p>In simulated Klipper CoreXY runs (0.40 mm nozzle, 0.20 mm layer, 150 mm/s cruise, 5000 mm/s<sup>2</sup> accel, 0.14 s seam overhead) on a non-convex solid (N<sub>h</sub> = 0) L-bracket and three closed brackets with matched ~0.42 mm spacing (M = 12, 36, 22, 22), sealed single-stroke spirals remove all retractions with zero self-intersections and cut layer time by 10.1% (L-Bracket), 12.8% (Annular), 15.9% (Square 90&deg;), and 16.4% (Eccentric). Against Ubuntu 24.04 PrusaSlicer 2.7.2 Arachne on the 0.20 mm annular bracket (M = 36), sealed BRPS cuts layer time by 4.3% (37.38 s vs. 39.05 s), removes all 35 retractions and 48.6 mm travel, and matches PrusaSlicer's 0.16% raster void (1.05% vs. 0.06% ramp overlap). On a <button class="exp-link" type="button" data-exp="fin">10:1 tapering fin</button>, exact MAT and hysteresis both achieve 100.0% printability across 16 drops (vs. 48.5% fixed M), while hysteresis cuts wavy-channel (3.40 &plusmn; 0.14 mm) chatter from 12 swaps to 0 swaps. On a 20-layer stack (V = 212 vertices/layer), morphed-mesh PCG speeds up solves 7.31x (1888.2 ms to 258.4 ms). Physical prints remain future work.</p>
+      <p>In simulated Klipper CoreXY runs (0.40 mm nozzle, 0.20 mm layer, 150 mm/s cruise, 5000 mm/s<sup>2</sup> accel, 0.14 s seam overhead) on a non-convex solid (N<sub>h</sub> = 0) L-bracket and three closed brackets with matched ~0.42 mm spacing (M = 12, 36, 22, 22), sealed single-stroke spirals remove all retractions with zero self-intersections and cut layer time by 10.1% (L-Bracket), 12.8% (Annular), 15.9% (Square 90&deg;), and 16.4% (Eccentric). Against Ubuntu 24.04 PrusaSlicer 2.7.2 Arachne on the 0.20 mm annular bracket (M = 36), sealed BRPS cuts layer time by 4.3% (37.38 s vs. 39.05 s), removes all 35 retractions and 48.6 mm travel, and matches PrusaSlicer's 0.16% raster void (1.05% vs. 0.06% ramp overlap). On a <button class="exp-link" type="button" data-exp="fin">10:1 tapering fin</button>, exact MAT and hysteresis both achieve 100.0% printability across 16 drops (vs. 48.5% fixed M), while hysteresis cuts wavy-channel (3.40 &plusmn; 0.14 mm) chatter from 12 swaps to 0 swaps. On a 20-layer stack, morphed-mesh PCG speeds up solves 8.39x at V = 212 vertices/layer (3991.3 ms to 475.5 ms) and 7.60x at V = 1,752 vertices/layer (22238.5 ms to 2927.9 ms). Physical prints remain future work.</p>
 
       <h3>Track 2: Polar-Frame VAR-T Auxetic Metamaterials</h3>
       <p>Shear distorts a 90&deg; re-entrant auxetic cell (&nu;<sub>xy</sub> &lt; 0) into a rhombus of angle &alpha;, cutting axial stiffness and causing shear-extension twist (&eta;<sub>xy,x</sub> &ne; 0). Polar-Frame VAR-T optimizes three free periodic nodes and strut widths t &isin; [0.042, 0.095] (0.42-0.95 mm walls for a 10 mm cell) under exact 3&times;3 periodic clearance (&ge; 0.04), length (&ge; 0.22), and joint-angle (&ge; 22.00&deg;) guards. At 65&deg;, raw E<sub>x</sub> = 98.8% (specific E<sub>x</sub>/&rho; = 69.1%, 2.1x passive) while cutting coupling 85x. Mapped directly through Stages 1-5 on the eccentric bracket (64 cells), VAR-T raises worst-cell E<sub>x</sub> from 57.9% to 92.6% and cuts mean |&eta;<sub>xy,x</sub>| from 1.526 to 0.610. Below 65&deg;, width caps and the 22.00&deg; angle bound cut stiffness to 44.1% at 55&deg; and 23.8% at 50&deg;, and 45&deg; physically collides (Gap = &minus;0.095).</p>
 
       <div tabindex="0" role="region" aria-labelledby="t2-cap" class="table-wrapper">
         <table>
-          <caption id="t2-cap">Table 2. Passive pullback versus Polar-Frame VAR-T across shear angles &alpha; (unit period L<sub>0</sub> = 1).</caption>
+          <caption id="t2-cap">Table 2. Passive pullback versus Polar-Frame VAR-T across shear angles &alpha; (normalized to vertical strut h<sub>c</sub> = 1).</caption>
           <thead>
             <tr>
               <th class="num">&alpha; (&deg;)</th>
@@ -866,7 +867,7 @@ try {
           <tbody>
             <tr><th class="num">1</th><td>Dir-0 (0.0791) large-&epsilon; saturation</td><td>Solved</td><td>Box-Cox q-Log (0.0002 at &epsilon; = 20D)</td></tr>
             <tr><th class="num">2</th><td>M-matrix loss, damping, float64 underflow</td><td>Solved</td><td>Lumped M<sub>L</sub> + Godunov-Newton (4 steps)</td></tr>
-            <tr><th class="num">3</th><td>2.5D multi-layer CDT + LU cost</td><td>Solved</td><td>Morphed mesh + lagged-LU PCG (7.31x)</td></tr>
+            <tr><th class="num">3</th><td>2.5D multi-layer CDT + LU cost</td><td>Solved</td><td>Morphed mesh + lagged-LU PCG (7.6x-8.4x)</td></tr>
             <tr><th class="num">4</th><td>Multi-hole collar reversal (&partial;<sub>n</sub>u &lt; 0)</td><td>Solved</td><td>Collar Cone LP (&gt; 0) + Voronoi Atlas</td></tr>
             <tr><th class="num">5</th><td>Dumbbell alcove v<sub>E</sub> bulb maximum</td><td>Math Limit</td><td>Exact v<sub>E</sub> breaks DMP; AMLE gives 0 ext.</td></tr>
             <tr><th class="num">6</th><td>Fixed-M 10:1 tapering width bound</td><td>Physical Limit</td><td>48.5% printable; T-Branching hits 100.0%</td></tr>

@@ -9,6 +9,7 @@ tags:
   - mesh generation
 authors:
   - name: Hassaan Maqsood
+    orcid: 0000-0003-2328-7027
     affiliation: 1
 affiliations:
   - name: Independent Researcher, Islamabad, Pakistan

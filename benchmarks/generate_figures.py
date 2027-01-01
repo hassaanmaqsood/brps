@@ -177,6 +177,8 @@ def generate_latex_macros_and_tables() -> None:
     r_fin_tb_w = _find(fin, strategy="BRPS Hysteresis (Wavy)")
     r_st_base = stack[0]
     r_st_acc = stack[1]
+    r_st_f_base = stack[2] if len(stack) >= 4 else stack[0]
+    r_st_f_acc = stack[3] if len(stack) >= 4 else stack[1]
 
     r_mh_c_u = _find(mh, domain="multi_hole_collinear_3", mode="Unconstrained Capacity")
     r_mh_c_l = _find(mh, domain="multi_hole_collinear_3", mode="Monotone-Collar Cone LP")
@@ -307,6 +309,14 @@ def generate_latex_macros_and_tables() -> None:
         f"\\newcommand{{\\metricStackAccelMs}}{{{r_st_acc['total_time_ms']}}}",
         f"\\newcommand{{\\metricStackSpeedup}}{{{r_st_acc['speedup']}\\times}}",
         f"\\newcommand{{\\metricStackPcgIters}}{{{r_st_acc['mean_pcg_iters']}}}",
+        f"\\newcommand{{\\metricStackFineVerts}}{{{int(r_st_f_base['vertices_per_layer']):,}}}",
+        f"\\newcommand{{\\metricStackFineBaseMs}}{{{r_st_f_base['total_time_ms']}}}",
+        f"\\newcommand{{\\metricStackFineAccelMs}}{{{r_st_f_acc['total_time_ms']}}}",
+        f"\\newcommand{{\\metricStackFineSpeedup}}{{{r_st_f_acc['speedup']}\\times}}",
+        f"\\newcommand{{\\metricStackFinePcgIters}}{{{r_st_f_acc['mean_pcg_iters']}}}",
+        f"\\newcommand{{\\metricMHColUnconSpan}}{{{float(r_mh_c_u['collar_u_span_pct']):.0f}\\%}}",
+        f"\\newcommand{{\\metricMHDispUnconSpan}}{{{float(r_mh_d_u['collar_u_span_pct']):.0f}\\%}}",
+        f"\\newcommand{{\\metricMHAsymUnconSpan}}{{{float(r_mh_a_u['collar_u_span_pct']):.0f}\\%}}",
         f"\\newcommand{{\\metricGradedEccCells}}{{{r_gl_ecc['cells']}}}",
         f"\\newcommand{{\\metricGradedEccPas}}{{{r_gl_ecc['passive_cells']}}}",
         f"\\newcommand{{\\metricGradedEccVart}}{{{r_gl_ecc['vart_cells']}}}",
@@ -535,7 +545,7 @@ def generate_latex_macros_and_tables() -> None:
         r"\begin{table*}[t]",
         r"\centering",
         r"\footnotesize",
-        r"\caption{Passive pullback versus Polar-Frame VAR-T on isolated periodic auxetic cells across shear angles $\alpha$ (unit period $L_0=1$, $|\eta|\equiv|\eta_{xy,x}|$, relative density $\rho/\rho_0$, minimum joint angle $\angle_{\min}$, fabrication guard status Feas.). Guards require $3\times 3$ gap $\ge 0.04$, length $\ge 0.22$, angle $\ge 22.00^\circ$, and $t \in [0.042, 0.095]$. At $55^\circ$ and $50^\circ$, the active $22.00^\circ$ bound cuts $E_x$ to $44.1\%$ and $23.8\%$; at $45^\circ$, struts collide ($\text{Gap}=-0.095$).}",
+        r"\caption{Passive pullback versus Polar-Frame VAR-T on isolated periodic auxetic cells across shear angles $\alpha$ (lengths normalized to vertical strut $h_c=1$, $|\eta|\equiv|\eta_{xy,x}|$, relative density $\rho/\rho_0$, minimum joint angle $\angle_{\min}$, fabrication guard status Feas.). Guards require $3\times 3$ gap $\ge 0.04$, length $\ge 0.22$, angle $\ge 22.00^\circ$, and $t \in [0.042, 0.095]$. At $55^\circ$ and $50^\circ$, the active $22.00^\circ$ bound cuts $E_x$ to $44.1\%$ and $23.8\%$; at $45^\circ$, struts collide ($\text{Gap}=-0.095$).}",
         r"\label{tab:metamaterial}",
         r"\setlength{\tabcolsep}{3.8pt}",
         r"\begin{tabular}{rrrrrrrrrrrrr}",
@@ -1001,15 +1011,35 @@ def generate_figures() -> None:
     for sp_in in ins.spines.values():
         sp_in.set_linewidth(0.6)
 
-    modes_s = ["Fresh CDT + LU", "Morphed + PCG"]
-    times_s = [float(stack[0]["total_time_ms"]), float(stack[1]["total_time_ms"])]
-    bars = ax2.bar(modes_s, times_s, color=["#64748b", "#0284c7"], width=0.46)
-    for b, val in zip(bars, times_s):
-        ax2.text(b.get_x() + b.get_width() / 2, val + max(times_s) * 0.03, f"{val:.0f} ms", ha="center", va="bottom", fontsize=7.6)
-    ax2.set_ylim(0, max(times_s) * 1.18)
-    ax2.set_ylabel("20-layer stack solve time (ms)")
-    ax2.set_title(f"(b) 2.5D Stack (V={stack[0]['vertices_per_layer']}/layer, {stack[1]['speedup']}x)")
-    ax2.grid(True, axis="y", alpha=0.25)
+    if len(stack) >= 4:
+        x_s = np.arange(2)
+        w_s = 0.34
+        base_ms = [float(stack[0]["total_time_ms"]), float(stack[2]["total_time_ms"])]
+        acc_ms = [float(stack[1]["total_time_ms"]), float(stack[3]["total_time_ms"])]
+        b1 = ax2.bar(x_s - w_s / 2, base_ms, width=w_s, color="#64748b", label="Fresh CDT + LU")
+        b2 = ax2.bar(x_s + w_s / 2, acc_ms, width=w_s, color="#0284c7", label="Morphed + PCG")
+        for b, val in zip(b1, base_ms):
+            ax2.text(b.get_x() + b.get_width() / 2, val * 1.08, f"{val/1000.0:.2f} s", ha="center", va="bottom", fontsize=6.6)
+        for b, val, sp_lbl in zip(b2, acc_ms, [stack[1]["speedup"], stack[3]["speedup"]]):
+            ax2.text(b.get_x() + b.get_width() / 2, val * 1.08, f"{val/1000.0:.2f} s\n({sp_lbl}x)", ha="center", va="bottom", fontsize=6.3, color="#0369a1", fontweight="bold")
+        ax2.set_yscale("log")
+        ax2.set_ylim(100, max(base_ms) * 4.5)
+        ax2.set_xticks(x_s)
+        ax2.set_xticklabels([f"Coarse\n(V={stack[0]['vertices_per_layer']}/layer)", f"Fine\n(V={int(stack[2]['vertices_per_layer']):,}/layer)"], fontsize=7.2)
+        ax2.set_ylabel("20-layer solve time (ms, log)")
+        ax2.set_title("(b) 2.5D Stack Speedup vs. Mesh Size")
+        ax2.legend(loc="upper left", fontsize=6.5, frameon=True, framealpha=0.92)
+        ax2.grid(True, axis="y", which="both", alpha=0.22)
+    else:
+        modes_s = ["Fresh CDT + LU", "Morphed + PCG"]
+        times_s = [float(stack[0]["total_time_ms"]), float(stack[1]["total_time_ms"])]
+        bars = ax2.bar(modes_s, times_s, color=["#64748b", "#0284c7"], width=0.46)
+        for b, val in zip(bars, times_s):
+            ax2.text(b.get_x() + b.get_width() / 2, val + max(times_s) * 0.03, f"{val:.0f} ms", ha="center", va="bottom", fontsize=7.6)
+        ax2.set_ylim(0, max(times_s) * 1.18)
+        ax2.set_ylabel("20-layer stack solve time (ms)")
+        ax2.set_title(f"(b) 2.5D Stack (V={stack[0]['vertices_per_layer']}/layer, {stack[1]['speedup']}x)")
+        ax2.grid(True, axis="y", alpha=0.25)
     fig.savefig(FIGURES_DIR / "fig5_am_tapering_and_stack.pdf")
     plt.close(fig)
 
@@ -1047,6 +1077,9 @@ def generate_figures() -> None:
     for st_pts, tw in zip(gl_ecc.struts, gl_ecc.strut_widths):
         col_s = "#0284c7" if abs(tw - 0.06) > 0.002 else "#0f172a"
         ax_c4.plot(st_pts[:, 0], st_pts[:, 1], color=col_s, lw=max(0.55, tw * 14.0), solid_capstyle="round")
+    ax_c4.plot([], [], color="#0f172a", lw=1.4, label="Passive")
+    ax_c4.plot([], [], color="#0284c7", lw=1.6, label="VAR-T")
+    ax_c4.legend(loc="lower left", fontsize=5.8, frameon=True, framealpha=0.92, handlelength=1.1, borderpad=0.25)
     ax_c4.set_aspect("equal")
     ax_c4.set_xlim(-17, 17)
     ax_c4.set_ylim(-17, 17)

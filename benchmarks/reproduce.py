@@ -461,38 +461,42 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
         fin_rows,
     )
 
-    # 2c. 2.5D Stack Speedup on lofted_stack_20L (recording layer-0 mesh vertex count)
+    # 2c. 2.5D Stack Speedup on lofted_stack_20L (coarse V~212 and fine V~1752 per layer)
     layers = presets["lofted_stack_20L"]["layers"]
     dom_l0 = sanitize_domain(layers[0]["outer"], layers[0]["holes"])
-    m_l0 = triangulate_domain(dom_l0, h_max=1.5)
-    v_per_layer = len(m_l0.vertices)
-    base = solve_slice_stack(layers, lam=0.4, h_max=1.5, use_acceleration=False)
-    accel = solve_slice_stack(layers, lam=0.4, h_max=1.5, refresh_every=10, use_acceleration=True)
-    speedup = base.total_time_ms / max(accel.total_time_ms, 1e-6)
-    stack_rows = [
-        {
-            "mode": "Fresh CDT + LU (Baseline)",
-            "layers": len(layers),
-            "vertices_per_layer": v_per_layer,
-            "total_time_ms": round(base.total_time_ms, 1),
-            "fresh_cdts": base.fresh_cdt_count,
-            "morphed_reuses": base.morphed_reuse_count,
-            "mean_pcg_iters": 0.0,
-            "speedup": 1.0,
-            "max_extrema": base.max_extrema,
-        },
-        {
-            "mode": "Morphed-Mesh + Lagged-LU PCG",
-            "layers": len(layers),
-            "vertices_per_layer": v_per_layer,
-            "total_time_ms": round(accel.total_time_ms, 1),
-            "fresh_cdts": accel.fresh_cdt_count,
-            "morphed_reuses": accel.morphed_reuse_count,
-            "mean_pcg_iters": round(accel.mean_pcg_iters, 2),
-            "speedup": round(speedup, 2),
-            "max_extrema": accel.max_extrema,
-        },
-    ]
+    stack_rows: list[dict] = []
+    for res_label, hm in (("Coarse", 1.5), ("Fine", 0.45)):
+        m_l0 = triangulate_domain(dom_l0, h_max=hm)
+        v_per_layer = len(m_l0.vertices)
+        base = solve_slice_stack(layers, lam=0.4, h_max=hm, use_acceleration=False)
+        accel = solve_slice_stack(layers, lam=0.4, h_max=hm, refresh_every=10, use_acceleration=True)
+        speedup = base.total_time_ms / max(accel.total_time_ms, 1e-6)
+        stack_rows.extend(
+            [
+                {
+                    "mode": f"Fresh CDT + LU ({res_label})",
+                    "layers": len(layers),
+                    "vertices_per_layer": v_per_layer,
+                    "total_time_ms": round(base.total_time_ms, 1),
+                    "fresh_cdts": base.fresh_cdt_count,
+                    "morphed_reuses": base.morphed_reuse_count,
+                    "mean_pcg_iters": 0.0,
+                    "speedup": 1.0,
+                    "max_extrema": base.max_extrema,
+                },
+                {
+                    "mode": f"Morphed-Mesh + Lagged-LU PCG ({res_label})",
+                    "layers": len(layers),
+                    "vertices_per_layer": v_per_layer,
+                    "total_time_ms": round(accel.total_time_ms, 1),
+                    "fresh_cdts": accel.fresh_cdt_count,
+                    "morphed_reuses": accel.morphed_reuse_count,
+                    "mean_pcg_iters": round(accel.mean_pcg_iters, 2),
+                    "speedup": round(speedup, 2),
+                    "max_extrema": accel.max_extrema,
+                },
+            ]
+        )
     _write_csv(
         RESULTS_DIR / "stack_25d_speedup.csv",
         ["mode", "layers", "vertices_per_layer", "total_time_ms", "fresh_cdts", "morphed_reuses", "mean_pcg_iters", "speedup", "max_extrema"],
@@ -521,6 +525,12 @@ def run_multihole_atlas_benchmark() -> list[dict]:
 
         q_vals = list(atlas.quantization.counts.values()) if atlas.quantization.counts else []
         seam_str = f"{min(q_vals)}..{max(q_vals)} ({len(q_vals)} arcs)" if q_vals else ""
+        uncon_span_pct = round(
+            100.0 * float(np.mean(np.asarray(uncon.min_normal_flux_per_hole, dtype=np.float64) > 0.0)), 1
+        )
+        con_span_pct = round(
+            100.0 * float(np.mean(np.asarray(con.min_normal_flux_per_hole, dtype=np.float64) > 0.0)), 1
+        )
         rows.append(
             {
                 "domain": name,
@@ -529,7 +539,7 @@ def run_multihole_atlas_benchmark() -> list[dict]:
                 "min_dn_u": round(float(np.min(uncon.min_normal_flux_per_hole)), 4),
                 "flux_imbalance": round(uncon.flux_imbalance_ratio, 3),
                 "patch_saddles": dom.num_holes - 1,
-                "collar_u_span_pct": 0.0 if float(np.min(uncon.min_normal_flux_per_hole)) < 0 else 100.0,
+                "collar_u_span_pct": uncon_span_pct,
                 "bimdf_seams": "",
             }
         )
@@ -541,7 +551,7 @@ def run_multihole_atlas_benchmark() -> list[dict]:
                 "min_dn_u": round(float(np.min(con.min_normal_flux_per_hole)), 4),
                 "flux_imbalance": round(con.flux_imbalance_ratio, 3),
                 "patch_saddles": dom.num_holes - 1,
-                "collar_u_span_pct": 100.0 if con.monotone_collar_satisfied else 0.0,
+                "collar_u_span_pct": con_span_pct,
                 "bimdf_seams": "",
             }
         )
@@ -842,11 +852,11 @@ def main() -> None:
 
     lines += [
         "",
-        "| 2.5D Stack Mode | Layers | Time (ms) | Fresh CDTs | Mean PCG Iters | Speedup | Max Extrema |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| 2.5D Stack Mode | Layers | V/Layer | Time (ms) | Fresh CDTs | Mean PCG Iters | Speedup | Max Extrema |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in r_stack:
-        lines.append(f"| {r['mode']} | {r['layers']} | {r['total_time_ms']} | {r['fresh_cdts']} | {r['mean_pcg_iters']} | {r['speedup']}x | {r['max_extrema']} |")
+        lines.append(f"| {r['mode']} | {r['layers']} | {r['vertices_per_layer']} | {r['total_time_ms']} | {r['fresh_cdts']} | {r['mean_pcg_iters']} | {r['speedup']}x | {r['max_extrema']} |")
 
     lines += [
         "",

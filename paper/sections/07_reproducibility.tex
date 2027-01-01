@@ -1,7 +1,7 @@
 \section{Reproducibility and Software Availability}
 \label{sec:reproducibility}
 
-The BRPS Python package, test suite, benchmark scripts, and browser studio are open source at \url{https://github.com/hassaanmaqsood/brps}. Code uses the MIT license, while datasets and figures use CC-BY-4.0. We pin all Python and Gmsh packages in \texttt{pyproject.toml} and \texttt{uv.lock}. Running \texttt{make all} executes four steps in order:
+The BRPS Python package, test suite, benchmark scripts, and browser studio are open source at \url{https://github.com/hassaanmaqsood/brps}. We also archive the full repository on Zenodo as a preprint and software release. Code uses the MIT license, while datasets and figures use CC-BY-4.0. We pin all Python and Gmsh packages in \texttt{pyproject.toml} and \texttt{uv.lock}. Running \texttt{make all} executes four steps in order:
 \begin{enumerate}
   \item \texttt{make verify}: Runs 32 \texttt{pytest} tests covering convergence, maximum principles, saddles, $N_h=0$ retraction, multi-hole LP, VAR-T, 2.5D speedup, and airfoil Jacobians.
   \item \texttt{make reproduce}: Builds JSON presets, binary STL models, CSV benchmark logs, and \texttt{SUMMARY.md}.
@@ -10,3 +10,6 @@ The BRPS Python package, test suite, benchmark scripts, and browser studio are o
 \end{enumerate}
 
 A GitHub Actions job (\texttt{.github/}\allowbreak\texttt{workflows/}\allowbreak\texttt{reproduce.yml}) runs all four commands on Ubuntu 24.04 and installs PrusaSlicer CLI for live Arachne runs. Verified G-code baselines also live in \texttt{datasets/baselines/}. The workflow also deploys the HTML5 Canvas studio to GitHub Pages for interactive inspection of $\epsilon$, solver modes, Beltrami shear, and width ratios.
+
+\subsection*{Declaration of Generative AI Use}
+During preparation of this software and manuscript, the author used generative AI coding and editing assistants. These tools helped with boilerplate scripting, test harness expansion, and prose editing under ASD-STE100 clarity rules. The author designed the BRPS framework, audited every mathematical derivation and CrossRef citation, and ran all 32 automated tests and external benchmarks. The author takes full responsibility for all code, data, and claims in this manuscript.

@@ -41,7 +41,7 @@
 \title{Boundary-to-Retract Pullback Synthesis: A Two-Regime Metric Homotopy Framework for Toolpath Synthesis, Auxetic Unit Cells, and O-Grid Meshing}
 
 \author{Hassaan~Maqsood%
-\thanks{H.~Maqsood is an independent researcher in Islamabad, Pakistan. Code, benchmark datasets, and the interactive web studio are available at \url{https://github.com/hassaanmaqsood/brps}.}}
+\thanks{H.~Maqsood is an independent researcher in Islamabad, Pakistan (ORCID: \url{https://orcid.org/0000-0003-2328-7027}). Code, benchmark datasets, and the interactive web studio are available at \url{https://github.com/hassaanmaqsood/brps}.}}
 
 \begin{document}
 \maketitle
@@ -51,7 +51,7 @@ Workflows for 3D printing toolpaths, periodic lattice cells, and structured O-gr
 
 Linear screened-Poisson morphing hits three numerical barriers at small screening length $\epsilon$: M-matrix sign loss, grid damping, and floating-point underflow. At large $\epsilon$, raw Dirichlet-0 morphing saturates $\metricDirZeroSat$ away from the harmonic map. Our \textbf{Two-Regime Hybrid Solver} removes these barriers. For $\epsilon \ge \epsilon^* = \max(2h, D/250)$, Box-Cox $q$-Log scaling recovers the harmonic map within $L_\infty = \metricBoxCoxLinf$ in $\metricScaleBoxCoxMs$\,ms at $V=\metricScaleMaxV$. Below $\epsilon^*$, a $C^1$ cubic Hermite band blends smoothly into monotone Godunov-Newton steps down to $\epsilon = 0$ ($\metricScaleGnSec$\,s offline at $V=\metricScaleMaxV$). A graph 16-direction Absolutely Minimizing Lipschitz Extension (AMLE) solver prevents interior extrema inside concave alcoves ($\metricScaleAmleSec$\,s at $V=\metricScaleMaxV$).
 
-We evaluate BRPS on three engineering tracks. First, sealed single-stroke spirals remove all retractions on a non-branching solid ($N_h=0$) L-bracket and three closed brackets. On an annular bracket ($M=36$), BRPS cuts PrusaSlicer 2.7.2 Arachne simulated layer time by $\metricArachneSavedPct$ ($\metricArachneRetractions \to 0$ retractions). It matches Arachne's $\metricArachneBrpsVoid$ raster void ($\metricArachneBrpsOverfill$ vs.\ $\metricArachneOverfill$ overfill). On a 1D 10:1 tapering profile, hysteresis T-branching reaches $\metricFinTBPrintable$ printability and cuts wavy-channel chatter from $\metricFinMatWavyTransitions$ to $\metricFinTBWavyTransitions$ swaps. Mesh reuse also speeds up a 20-layer stack by $\metricStackSpeedup$. Second, Variable-Thickness Polar-Frame Precompensation (VAR-T) optimizes sheared auxetic cells under $3\times 3$ gap, length, and angle guards. At $\alpha = 65^\circ$, it holds $\metricVarTSixtyFiveEx$ raw stiffness ($\metricVarTSixtyFiveSpecEx$ specific $E_x/\rho$) and $|\eta_{xy,x}| = \metricVarTSixtyFiveEta$. Mapped directly through Stage~1-5 BRPS fields on an eccentric bracket ($\metricGradedEccCells$ cells), VAR-T raises worst-cell stiffness from $\metricGradedEccMinExPas$ to $\metricGradedEccMinExVart$. Third, BRPS builds 100\% pure-quad single-hole O-grids (NACA 0012 minimum Scaled Jacobian $\metricOgridAfBrpsMinSJ$) and matches Gmsh \texttt{BoundaryLayer} Laplace energy within $\metricOgridAfEnergyDiffPct$. Scripts generate all paper metrics from open CSV logs.
+We evaluate BRPS on three engineering tracks. First, sealed single-stroke spirals remove all retractions on a non-branching solid ($N_h=0$) L-bracket and three closed brackets. On an annular bracket ($M=36$), BRPS cuts PrusaSlicer 2.7.2 Arachne simulated layer time by $\metricArachneSavedPct$ ($\metricArachneRetractions \to 0$ retractions). It matches Arachne's $\metricArachneBrpsVoid$ raster void ($\metricArachneBrpsOverfill$ vs.\ $\metricArachneOverfill$ overfill). On a 1D 10:1 tapering profile, hysteresis T-branching reaches $\metricFinTBPrintable$ printability and cuts wavy-channel chatter from $\metricFinMatWavyTransitions$ to $\metricFinTBWavyTransitions$ swaps. Mesh reuse also speeds up a 20-layer stack by $\metricStackSpeedup$ to $\metricStackFineSpeedup$. Second, Variable-Thickness Polar-Frame Precompensation (VAR-T) optimizes sheared auxetic cells under $3\times 3$ gap, length, and angle guards. At $\alpha = 65^\circ$, it holds $\metricVarTSixtyFiveEx$ raw stiffness ($\metricVarTSixtyFiveSpecEx$ specific $E_x/\rho$) and $|\eta_{xy,x}| = \metricVarTSixtyFiveEta$. Mapped directly through Stage~1-5 BRPS fields on an eccentric bracket ($\metricGradedEccCells$ cells), VAR-T raises worst-cell stiffness from $\metricGradedEccMinExPas$ to $\metricGradedEccMinExVart$. Third, BRPS builds 100\% pure-quad single-hole O-grids (NACA 0012 minimum Scaled Jacobian $\metricOgridAfBrpsMinSJ$) and matches Gmsh \texttt{BoundaryLayer} Laplace energy within $\metricOgridAfEnergyDiffPct$. Scripts generate all paper metrics from open CSV logs.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -67,7 +67,7 @@ Additive manufacturing, computational geometry, conformal metamaterials, finite 
 \input{sections/07_reproducibility.tex}
 
 \flushfloats
-\IEEEtriggeratref{25}
+\IEEEtriggeratref{21}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 

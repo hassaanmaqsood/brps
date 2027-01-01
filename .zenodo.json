@@ -1,24 +1,38 @@
 {
-  "title": "BRPS v0.1: Boundary-to-Retract Pullback Synthesis Engine, Verification Suite, and Benchmark Dataset",
-  "upload_type": "software",
-  "description": "Open-source 2D/2.5D Boundary-to-Retract Pullback Synthesis (BRPS) framework featuring the Two-Regime Hybrid Screened-Poisson/Godunov-Newton homotopy solver, Oberman 16-direction AMLE, Monotone-Collar Cone and Voronoi-Screened multi-hole atlases, Polar-Frame VAR-T auxetic precompensation, and automated reproducibility benchmarks.",
+  "title": "Boundary-to-Retract Pullback Synthesis: A Two-Regime Metric Homotopy Framework for Toolpath Synthesis, Auxetic Unit Cells, and O-Grid Meshing",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Preprint manuscript, open-source Python reference engine, 32-test verification suite, external baselines (PrusaSlicer 2.7.2 Arachne & Gmsh BoundaryLayer), automated LaTeX paper pipeline, and interactive browser studio for Boundary-to-Retract Pullback Synthesis (BRPS). Features the C1-blended Two-Regime Hybrid Screened-Poisson/Godunov-Newton homotopy solver, graph 16-direction AMLE, Monotone-Collar Cone LP and Voronoi-Screened multi-hole atlases, Polar-Frame VAR-T auxetic precompensation (unit cells and full-part graded brackets), and pure-quad O-grid meshing.",
   "creators": [
     {
       "name": "Maqsood, Hassaan",
       "affiliation": "Independent Researcher, Islamabad, Pakistan",
-      "orcid": "0000-0000-0000-0000"
+      "orcid": "0000-0003-2328-7027"
     }
   ],
   "license": "MIT",
   "keywords": [
     "BRPS",
-    "Zero Boundary",
+    "Boundary-to-Retract Pullback Synthesis",
     "Additive Manufacturing",
     "Screened Poisson",
     "Godunov-Newton",
     "Conformal Metamaterials",
-    "Structured O-Grid",
-    "Wave Function Collapse"
+    "Auxetic Unit Cells",
+    "Structured O-Grid Meshing",
+    "Computational Geometry"
   ],
-  "version": "v0.1"
+  "version": "v0.1.0",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/hassaanmaqsood/brps",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://hassaanmaqsood.github.io/brps/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
 }
