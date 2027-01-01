@@ -1,40 +1,57 @@
-domain,vertices,method,time_ms,iters,linf_to_uH,width_cv,p95_p5_ratio,interior_extrema
-eccentric_square_annulus,377,Laplace (u_H),0.0,0,0.0000,0.923,10.67,0
-eccentric_square_annulus,377,Dir-0 Raw (eps=20D),3.7,0,0.0791,1.839,27.78,0
-eccentric_square_annulus,377,Neu-0 Raw (eps=0.08),4.89,0,0.1990,0.397,4.2,0
-eccentric_square_annulus,377,H1 De-warped (eps=20D),5.8,0,0.0000,0.923,10.67,0
-eccentric_square_annulus,377,H2 Box-Cox (eps=20D),2.83,0,0.0002,0.924,10.69,0
-eccentric_square_annulus,377,H2 Box-Cox (eps=0.08),3.6,0,0.1988,0.392,4.04,0
-eccentric_square_annulus,377,Hybrid Godunov-Newton (eps=1e-5 D),196.56,4,0.2289,0.356,3.48,0
-eccentric_square_annulus,377,Hybrid Godunov-Newton (eps=0),182.56,4,0.2289,0.356,3.48,0
-eccentric_square_annulus,377,Oberman 16-dir AMLE,759.9,7,0.2350,0.373,3.87,0
-eccentric_square_annulus,377,H3 Weighted Elliptic,5.32,0,0.1062,0.63,6.03,0
-eccentric_square_annulus,377,H5 Exact-DMP (eps=0.08D),6.44,0,0.3063,0.644,19.72,0
-eccentric_square_annulus,377,p-Harmonic (p=8),65.3,0,0.1978,0.416,4.11,0
-eccentric_square_annulus,377,Heat Method (Crane 2013),4.14,0,1.0000,0.157,1.53,1
-u_shape,581,Laplace (u_H),0.0,0,0.0000,0.374,2.7,0
-u_shape,581,Dir-0 Raw (eps=20D),3.44,0,0.0791,0.677,5.78,0
-u_shape,581,Neu-0 Raw (eps=0.08),4.85,0,0.1186,0.279,2.51,0
-u_shape,581,H1 De-warped (eps=20D),6.68,0,0.0000,0.374,2.7,0
-u_shape,581,H2 Box-Cox (eps=20D),3.11,0,0.0002,0.375,2.71,0
-u_shape,581,H2 Box-Cox (eps=0.08),3.48,0,0.1015,0.248,2.06,0
-u_shape,581,Hybrid Godunov-Newton (eps=1e-5 D),256.91,5,0.1588,0.211,1.92,0
-u_shape,581,Hybrid Godunov-Newton (eps=0),232.57,5,0.1589,0.211,1.92,0
-u_shape,581,Oberman 16-dir AMLE,3000.24,5,0.1802,0.216,1.96,0
-u_shape,581,H3 Weighted Elliptic,4.32,0,0.0628,0.281,2.16,0
-u_shape,581,H5 Exact-DMP (eps=0.08D),6.46,0,0.3220,1.414,24.08,0
-u_shape,581,p-Harmonic (p=8),53.24,0,0.1566,0.221,1.89,0
-u_shape,581,Heat Method (Crane 2013),4.67,0,1.0000,0.294,1.83,2
-dumbbell_alcove,314,Laplace (u_H),0.0,0,0.0000,2.525,299.99,0
-dumbbell_alcove,314,Dir-0 Raw (eps=20D),3.12,0,0.0791,2.766,2073.56,0
-dumbbell_alcove,314,Neu-0 Raw (eps=0.08),4.71,0,0.1510,0.765,4.07,0
-dumbbell_alcove,314,H1 De-warped (eps=20D),5.54,0,0.0000,2.524,298.99,0
-dumbbell_alcove,314,H2 Box-Cox (eps=20D),2.7,0,0.0002,2.524,299.22,0
-dumbbell_alcove,314,H2 Box-Cox (eps=0.08),3.18,0,0.1510,0.763,4.3,0
-dumbbell_alcove,314,Hybrid Godunov-Newton (eps=1e-5 D),151.39,5,0.1817,0.623,3.53,0
-dumbbell_alcove,314,Hybrid Godunov-Newton (eps=0),147.33,5,0.1817,0.622,3.53,0
-dumbbell_alcove,314,Oberman 16-dir AMLE,663.93,6,0.1761,1.562,20.09,0
-dumbbell_alcove,314,H3 Weighted Elliptic,3.87,0,0.0906,2.114,69.67,0
-dumbbell_alcove,314,H5 Exact-DMP (eps=0.08D),5.67,0,0.2975,0.854,16.23,0
-dumbbell_alcove,314,p-Harmonic (p=8),55.5,0,0.1602,1.593,17.93,0
-dumbbell_alcove,314,Heat Method (Crane 2013),3.3,0,1.0000,0.281,1.57,0
+domain,vertices,faces,cpu,method,time_ms,iters,linf_to_uH,linf_to_vE,width_cv,p95_p5_ratio,interior_extrema
+eccentric_square_annulus,377,622,x86_64 (4 cores),Laplace (u_H),3.01,0,0.0000,0.2353,0.923,10.67,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Dir-0 Raw (eps=20D),3.77,0,0.0791,0.3021,1.839,27.78,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Neu-0 Raw (eps=0.08D),5.52,0,0.1355,0.1440,0.469,5.79,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),H1 De-warped (eps=20D),16.53,0,0.0000,0.2353,0.923,10.67,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),H2 Box-Cox (eps=20D),4.46,0,0.0002,0.2353,0.924,10.69,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),H2 Box-Cox (eps=0.08D),3.89,0,0.1382,0.1357,0.494,4.92,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Godunov-Newton (eps=1e-5 D),616.11,4,0.2289,0.0082,0.356,3.48,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Godunov-Newton (eps=0),365.64,4,0.2289,0.0082,0.356,3.48,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Oberman 16-dir AMLE,173.8,7,0.2350,0.0426,0.373,3.87,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),H3 Weighted Elliptic,6.61,0,0.1062,0.1406,0.63,6.03,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),H5 Exact-DMP (eps=0.08D),15.4,0,0.3063,0.2996,0.644,19.72,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),p-Harmonic (p=8),144.89,29,0.1978,0.0641,0.416,4.11,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Heat Method (2-wall),15.9,0,0.2290,0.0397,0.369,3.65,0
+eccentric_square_annulus,377,622,x86_64 (4 cores),Exact v_E (EDT),2.67,0,0.2353,0.0000,0.355,3.47,0
+solid_l_bracket,454,689,x86_64 (4 cores),Laplace (u_H),9.67,0,0.0000,0.1563,0.646,4.79,0
+solid_l_bracket,454,689,x86_64 (4 cores),Dir-0 Raw (eps=20D),10.32,0,0.0791,0.2354,1.469,10.0,0
+solid_l_bracket,454,689,x86_64 (4 cores),Neu-0 Raw (eps=0.08D),13.19,0,0.0692,0.1711,0.419,3.99,0
+solid_l_bracket,454,689,x86_64 (4 cores),H1 De-warped (eps=20D),13.74,0,0.0000,0.1564,0.646,4.8,0
+solid_l_bracket,454,689,x86_64 (4 cores),H2 Box-Cox (eps=20D),10.88,0,0.0002,0.1565,0.647,4.8,0
+solid_l_bracket,454,689,x86_64 (4 cores),H2 Box-Cox (eps=0.08D),10.21,0,0.0607,0.1906,0.624,4.84,0
+solid_l_bracket,454,689,x86_64 (4 cores),Godunov-Newton (eps=1e-5 D),482.98,4,0.1552,0.0138,0.275,3.37,0
+solid_l_bracket,454,689,x86_64 (4 cores),Godunov-Newton (eps=0),413.02,3,0.1552,0.0138,0.275,3.37,0
+solid_l_bracket,454,689,x86_64 (4 cores),Oberman 16-dir AMLE,155.11,5,0.1584,0.0243,0.287,3.35,0
+solid_l_bracket,454,689,x86_64 (4 cores),H3 Weighted Elliptic,13.73,0,0.0789,0.1134,0.464,4.29,0
+solid_l_bracket,454,689,x86_64 (4 cores),H5 Exact-DMP (eps=0.08D),14.13,0,0.3152,0.3010,0.901,16.42,0
+solid_l_bracket,454,689,x86_64 (4 cores),p-Harmonic (p=8),132.66,29,0.1866,0.0508,0.319,3.58,0
+solid_l_bracket,454,689,x86_64 (4 cores),Heat Method (2-wall),13.94,0,0.1473,0.0691,0.346,3.4,0
+solid_l_bracket,454,689,x86_64 (4 cores),Exact v_E (EDT),5.99,0,0.1563,0.0000,0.275,3.39,0
+u_shape,581,1066,x86_64 (4 cores),Laplace (u_H),2.74,0,0.0000,0.1783,0.374,2.7,0
+u_shape,581,1066,x86_64 (4 cores),Dir-0 Raw (eps=20D),11.59,0,0.0791,0.2415,0.677,5.78,0
+u_shape,581,1066,x86_64 (4 cores),Neu-0 Raw (eps=0.08D),11.95,0,0.0916,0.1418,0.3,2.46,0
+u_shape,581,1066,x86_64 (4 cores),H1 De-warped (eps=20D),16.01,0,0.0000,0.1784,0.374,2.7,0
+u_shape,581,1066,x86_64 (4 cores),H2 Box-Cox (eps=20D),11.21,0,0.0002,0.1785,0.375,2.71,0
+u_shape,581,1066,x86_64 (4 cores),H2 Box-Cox (eps=0.08D),4.65,0,0.0558,0.1829,0.443,3.91,0
+u_shape,581,1066,x86_64 (4 cores),Godunov-Newton (eps=1e-5 D),616.24,5,0.1588,0.0394,0.211,1.92,0
+u_shape,581,1066,x86_64 (4 cores),Godunov-Newton (eps=0),695.84,5,0.1589,0.0395,0.211,1.92,0
+u_shape,581,1066,x86_64 (4 cores),Oberman 16-dir AMLE,558.59,5,0.1802,0.0208,0.216,1.96,0
+u_shape,581,1066,x86_64 (4 cores),H3 Weighted Elliptic,12.69,0,0.0628,0.1155,0.281,2.16,0
+u_shape,581,1066,x86_64 (4 cores),H5 Exact-DMP (eps=0.08D),15.19,0,0.3220,0.3192,1.414,24.08,0
+u_shape,581,1066,x86_64 (4 cores),p-Harmonic (p=8),128.91,28,0.1566,0.0547,0.221,1.89,0
+u_shape,581,1066,x86_64 (4 cores),Heat Method (2-wall),15.6,0,0.1146,0.0637,0.251,2.27,0
+u_shape,581,1066,x86_64 (4 cores),Exact v_E (EDT),16.99,0,0.1783,0.0000,0.21,1.92,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Laplace (u_H),3.99,0,0.0000,0.1785,2.859,216.19,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Dir-0 Raw (eps=20D),7.54,0,0.0791,0.2432,3.294,1386.83,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Neu-0 Raw (eps=0.08D),17.28,0,0.0806,0.1222,1.067,8.95,0
+dumbbell_alcove,524,874,x86_64 (4 cores),H1 De-warped (eps=20D),21.84,0,0.0000,0.1785,2.856,215.76,0
+dumbbell_alcove,524,874,x86_64 (4 cores),H2 Box-Cox (eps=20D),15.45,0,0.0002,0.1786,2.856,215.88,0
+dumbbell_alcove,524,874,x86_64 (4 cores),H2 Box-Cox (eps=0.08D),12.46,0,0.0837,0.1243,1.164,10.92,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Godunov-Newton (eps=1e-5 D),504.4,3,0.1860,0.0088,1.073,3.21,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Godunov-Newton (eps=0),438.48,1,0.1860,0.0088,1.074,3.21,1
+dumbbell_alcove,524,874,x86_64 (4 cores),Oberman 16-dir AMLE,218.89,10,0.1806,0.1403,1.442,15.85,0
+dumbbell_alcove,524,874,x86_64 (4 cores),H3 Weighted Elliptic,13.82,0,0.0917,0.1628,2.291,55.62,0
+dumbbell_alcove,524,874,x86_64 (4 cores),H5 Exact-DMP (eps=0.08D),15.19,0,0.3037,0.3166,0.635,19.75,0
+dumbbell_alcove,524,874,x86_64 (4 cores),p-Harmonic (p=8),167.6,30,0.1620,0.1400,1.451,16.14,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Heat Method (2-wall),19.62,0,0.1971,0.0398,0.534,3.69,0
+dumbbell_alcove,524,874,x86_64 (4 cores),Exact v_E (EDT),15.78,0,0.1785,0.0000,0.771,3.17,1

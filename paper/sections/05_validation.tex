@@ -1,48 +1,82 @@
-\section{Cross-Application Validation}
+\section{Engineering Validation}
 \label{sec:validation}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig4_multihole_atlas.pdf}
-  \caption{Minimum collar normal flux $\min_{\Gamma_j} \partial_n u$ for Unconstrained Capacity Balancing and Monotone-Collar Cone LP.}
-  \label{fig:multihole}
-\end{figure}
+We test BRPS on three engineering tracks: additive paths and 2.5D stacks, sheared auxetic lattices, and pure-quad O-grids versus Gmsh \texttt{BoundaryLayer}.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig5_am_tapering_and_stack.pdf}
-  \caption{Left: 10:1 tapering fin bead widths for Fixed-$M$ and Hysteresis T-Branching ($\metricFinTBPrintable$ printable, $\metricFinTBVoid$ void). Right: 2.5D stack time for 20 lofted layers ($\metricStackSpeedup$ speedup).}
-  \label{fig:am}
-\end{figure}
+\subsection{Multi-Hole Collar Balancing}
+Table~\ref{tab:multihole} and Fig.~\ref{fig:multihole} test Stage~4 on three plates where larger walls shield a smaller or inner hole. Unconstrained harmonic balancing produces negative collar flux on every plate: $\metricMHColUnconDn$ (Collinear 3), $\metricMHDispUnconDn$ (Disparate 2), and $\metricMHAsymUnconDn$ (Asymmetric 3). The Monotone-Collar Cone LP restores positive flux on every hole ($\metricMHColLpDn$, $\metricMHDispLpDn$, and $\metricMHAsymLpDn$). It maintains low flux imbalance ($\max q_j / \min q_j \le 1.16$) and 100\% monotone collar coverage.
 
-\subsection{Additive Manufacturing, 10:1 Fin, and 2.5D Stack}
-On the annular bracket ($R_{\text{in}}=10\text{ mm}, R_{\text{out}}=25\text{ mm}$), single-stroke spiralization removes all $\metricConcRetractions$ inter-loop retractions and produces zero self-intersections. In our CoreXY Klipper simulation, layer time drops from $\metricConcTime\text{ s}$ to $\metricSpiralTime\text{ s}$ ($\metricSpiralTimeSavedPct$ reduction).
+For zero interior saddles, the Voronoi-Screened Atlas splits each plate into single-hole patches (\metricMHVorSaddles{} patch saddles). Bi-MDF computes feasible integer seam counts on all plates: \metricMHColBimdf{} on Collinear 3, \metricMHDispBimdf{} on Disparate 2, and \metricMHAsymBimdf{} on Asymmetric 3. Vertical Voronoi seams break continuous hoop paths between bolt holes. Designers should therefore use Collar Cone LP for tension-loaded plates and Voronoi patches for saddle-free thermal or meshing blocks.
 
-On the 10:1 tapering fin ($8.0\text{ mm} \to 0.8\text{ mm}$ over $30\text{ mm}$, Fig.~\ref{fig:am}), a fixed track count $M$ prints only $\metricFinFixedPrintable$ of the part inside $[0.30, 0.65]\text{ mm}$. Hysteresis T-Branching inserts $\metricFinTransitions$ transitions and reaches $\metricFinTBPrintable$ printability with $\metricFinTBVoid$ void.
-
-On the 20-layer lofted stack, morphed-mesh reuse and lagged-LU PCG reduce solve time from $\metricStackBaseMs\text{ ms}$ to $\metricStackAccelMs\text{ ms}$. This is a $\metricStackSpeedup$ speedup with $\metricStackPcgIters$ mean PCG iterations and zero interior extrema. Our PrusaSlicer Arachne CLI harness lives in \texttt{benchmarks/external\_baselines.py}. It runs on every GitHub Actions build and skips cleanly when the CLI binary is absent locally.
-
-\subsection{Multi-Hole Atlases, VAR-T Metamaterials, O-Grids, and WFC}
 \input{tables/tab_multihole.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_am_tapering_and_stack.pdf}
+  \caption{(a) 1D bead width along the 10:1 tapering fin for fixed-$M$, MAT nearest-integer drops, and BRPS hysteresis T-branching inside $[0.30, 0.65]$\,mm. The inset shows a wavy channel ($3.40 \pm 0.14$\,mm). (b) Total 20-layer 2.5D stack solve time for fresh CDT+LU versus morphed-mesh lagged-LU PCG.}
+  \label{fig:tapering}
+\end{figure*}
+
+\subsection{Track 1: Additive Manufacturing \texorpdfstring{\&}{and} 2.5D Stacks}
+Table~\ref{tab:am_kinematics} reports simulated Klipper CoreXY kinematics on the non-convex L-bracket ($h=0$) and three closed brackets. The planner uses a $0.40$\,mm nozzle, $0.20$\,mm layer height, $150$\,mm/s cruise speed, $5000$\,mm/s$^2$ acceleration, $5$\,mm/s square-corner velocity, and $0.14$\,s seam overhead. BRPS spirals remove all retractions with zero self-intersections. They cut layer time by $\metricLbSpiralSavedPct$ (L-Bracket, vs.\ $\metricLbConcRetractions$ retractions), $\metricSpiralTimeSavedPct$ (Annular, vs.\ $\metricConcRetractions$), $\metricSqSpiralSavedPct$ (Square $90^\circ$, vs.\ $\metricSqConcRetractions$), and $\metricEcSpiralSavedPct$ (Eccentric, vs.\ $\metricEcConcRetractions$).
+
+Table~\ref{tab:am_kinematics} also compares a matched 36-track BRPS spiral against Ubuntu 24.04 PrusaSlicer 2.7.2 Arachne G-code on the $0.20$\,mm annular bracket layer. BRPS cuts layer time by $\metricArachneSavedPct$ ($\metricArachneBrpsTime$\,s vs.\ $\metricArachneTime$\,s) and eliminates all $\metricArachneRetractions$ retractions and $\metricArachneTravel$\,mm of travel. Conversely, closed Arachne loops achieve lower 2D raster void ($\metricArachneVoid$ vs.\ $\metricArachneBrpsVoid$) because spirals leave a small entry/exit ramp gap.
+
+\input{tables/tab_am_kinematics.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_metamaterial_vart.pdf}
+  \caption{Matched-angle 2D auxetic cells with neighbor ghosts and Bravais parallelograms for (a) reference $90^\circ$, (b) passive $65^\circ$, and (c) VAR-T $65^\circ$. (d) Raw $E_x$ and specific $E_x/\rho$ axial stiffness across $\alpha$. (e) Shear-extension coupling $|\eta_{xy,x}|$.}
+  \label{fig:metamaterial}
+\end{figure*}
+
 \input{tables/tab_metamaterial.tex}
 
-\begin{figure}[t]
+Along a 1D 10:1 tapering width profile narrowing from $8.0$\,mm to $0.8$\,mm over $30.0$\,mm (Fig.~\ref{fig:tapering}a), fixed $M$ leaves only $\metricFinFixedPrintable$ printable ($\metricFinFixedVoid$ void). Both exact nearest-integer MAT quantization and BRPS hysteresis T-branching reach 100\% printability in $\metricFinTransitions$ monotonic drops inside $[0.30, 0.65]$\,mm. Hysteresis separates from MAT on a wavy channel ($3.40 \pm 0.14$\,mm, inset in Fig.~\ref{fig:tapering}a), cutting chatter from $\metricFinMatWavyTransitions$ swaps to $\metricFinTBWavyTransitions$ swaps. Across a 20-layer 2.5D stack (Fig.~\ref{fig:tapering}b), morphed-mesh lagged-LU PCG cuts solve time from $\metricStackBaseMs$\,ms to $\metricStackAccelMs$\,ms ($\metricStackSpeedup$ speedup, $\metricStackPcgIters$ PCG steps, zero extrema).
+
+\subsection{Track 2: Polar-Frame VAR-T Metamaterials}
+Table~\ref{tab:metamaterial} and Fig.~\ref{fig:metamaterial} evaluate isolated periodic auxetic unit cells across $\alpha \in [45^\circ, 90^\circ]$ under $3\times 3$ gap, length, and angle guards. Figure~\ref{fig:metamaterial}(a-c) compares passive shear and VAR-T directly at the same shear angle ($\alpha = 65^\circ$). For a $10$\,mm unit cell, $t \in [0.042, 0.095]$ corresponds to $0.42$-$0.95$\,mm walls printable with a $0.4$\,mm nozzle.
+
+Passive mapping drops axial stiffness $E_x$ to $\metricPassiveSixtyFiveEx$ at $65^\circ$ and $\metricPassiveFortyFiveEx$ at $45^\circ$. At $\alpha = 75^\circ$, VAR-T holds $E_x = \metricVarTSeventyFiveEx$ (specific stiffness $E_x/\rho = \metricVarTSeventyFiveSpecEx$), $E_y = \metricVarTSeventyFiveEy$, $\nu_{xy} = \metricVarTSeventyFiveNu$, and $|\eta| = \metricVarTSeventyFiveEta$. At $\alpha = 65^\circ$ ($|\mu| = \metricVarTSixtyFiveMu$), VAR-T holds raw $E_x = \metricVarTSixtyFiveEx$ by raising density to $\rho/\rho_0 = \metricVarTSixtyFiveRho$. Its specific stiffness $E_x/\rho = \metricVarTSixtyFiveSpecEx$ still exceeds passive mapping by $2.1\times$ while cutting coupling $85\times$ to $|\eta| = \metricVarTSixtyFiveEta$. Transverse $E_y$ drops to $\metricVarTSixtyFiveEy$, and acute joints ($\metricVarTSixtyFiveAng$) warrant local fillet checks under cyclic loads.
+
+At $\alpha = 60^\circ$ ($|\mu| = 0.268$), width caps ($t \le 0.095$) saturate ($E_x = \metricVarTSixtyEx$, $E_x/\rho = \metricVarTSixtySpecEx$). At $55^\circ$ and $50^\circ$, the active $22.00^\circ$ joint-angle bound keeps cells geometrically feasible yet cuts axial stiffness to $\metricVarTFiftyFiveEx$ and $\metricVarTFiftyEx$. At $45^\circ$, struts physically collide ($\text{Gap} = \metricVarTFortyFiveGap$), which explains the unphysical stiffness uptick to $\metricVarTFortyFiveEx$. BRPS therefore triggers its clearance warning below $\alpha = 65^\circ$.
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/fig6_metamaterial_vart.pdf}
-  \caption{Passive pullback and Polar-Frame VAR-T across shear angles $\alpha \in [45^\circ, 90^\circ]$. Shaded regions show the three-zone Beltrami policy gate.}
-  \label{fig:meta}
-\end{figure}
-
-On multi-hole plates (Table~\ref{tab:multihole}, Fig.~\ref{fig:multihole}), Monotone-Collar Cone LP keeps $\min \partial_n u = \metricMHConMinDn > 0$ on every hole. The Voronoi-Screened Atlas produces $\metricMHVorSaddles$ interior patch saddles and $100\%$ collar span.
-
-On re-entrant auxetic honeycombs (Table~\ref{tab:metamaterial}, Fig.~\ref{fig:meta}), passive pullback drops axial stiffness to $\metricPassiveSixtyEx$ at $\alpha=60^\circ$ and $\metricPassiveFortyFiveEx$ at $\alpha=45^\circ$. Polar-Frame VAR-T compensates this loss across $\alpha \in [60^\circ, 90^\circ]$. At $\alpha=60^\circ$ ($|\mu|=0.268$), it restores $E_x = \metricVarTSixtyEx$, $\nu_{xy} = \metricVarTSixtyNu$, and $|\eta_{xy,x}| = \metricVarTSixtyEta$ with clearance $\metricVarTSixtyGap \ge 0.04$. Below $\alpha = 55^\circ$ ($|\mu|>0.27$), VAR-T loses stiffness under the clearance limit and emits \texttt{BELTRAMI\_CLEARANCE\_WARNING}.
+  \includegraphics[width=\textwidth]{figures/fig7_feasibility_map.pdf}
+  \caption{(a) Zoomed view of the pure-quad BRPS NACA 0012 O-grid. (b) Minimum and mean Scaled Jacobian for pure-quad BRPS versus hybrid quad-triangle Gmsh \texttt{BoundaryLayer} across three domains.}
+  \label{fig:ogrid}
+\end{figure*}
 
 \input{tables/tab_ogrid.tex}
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig7_feasibility_map.pdf}
-  \caption{Mean Scaled Jacobian for BRPS v1.1 and Gmsh \texttt{BoundaryLayer} on NACA~0012 and a 3-cylinder tube bank.}
-  \label{fig:ogrid}
-\end{figure}
 
-For structured O-grids (Table~\ref{tab:ogrid}, Fig.~\ref{fig:ogrid}), BRPS achieves Mean Scaled Jacobian $\metricOgridConcMeanSJ$ on the concentric annulus and $\metricOgridAirfoilMeanSJ$ on NACA~0012. Gmsh \texttt{BoundaryLayer}~\cite{geuzaine2009gmsh} achieves a higher minimum Jacobian near sharp trailing edges where harmonic branch cuts compress elements. Section~\ref{sec:feasibility} records this limit. Periodic annular WFC achieves $\metricWfcZeroIslandPct$ zero-island connectivity across 80 random seeds.
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Ten-row feasibility taxonomy separating solved engineering barriers (Rows 1-4) from mathematical and physical limits (Rows 5-10).}
+\label{tab:feasibility}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{rlll}
+\toprule
+\# & Phenomenon or Barrier & Classification & BRPS Status or Proven Limit \\
+\midrule
+1 & Dir-0 ($\metricDirZeroSat$) and Neu-0 large-$\epsilon$ saturation & Engineering (Solved) & Box-Cox $q$-Log ($L_\infty = \metricBoxCoxLinf$ at $\epsilon=20D$) \\
+2 & Small-$\epsilon$ M-matrix, damping, \texttt{float64} underflow & Engineering (Solved) & Lumped $M_L$ + Godunov-Newton ($\metricGodunovItersZero{}$ steps) \\
+3 & 2.5D multi-layer CDT and LU slicing cost & Engineering (Solved) & Morphed-mesh + lagged-LU PCG ($\metricStackSpeedup$) \\
+4 & Multi-hole collar reversal ($\partial_n u < 0$) & Engineering (Solved) & Collar Cone LP ($\min \partial_n u > 0$) + Voronoi Atlas \\
+\midrule
+5 & Dumbbell alcove $v_E$ bulb local maximum & Math Limit & Exact $v_E$ violates DMP. AMLE gives $\metricDumbbellExtremaAMLE$ extrema \\
+6 & Fixed-$M$ 10:1 tapering width bound & Physical Limit & $\metricFinFixedPrintable$ printable. T-Branching hits $\metricFinTBPrintable$ \\
+7 & Alessandrini-Magnanini $h-1$ saddles & Topological Limit & $h-1$ global saddles (with multiplicity). Isolate per patch \\
+8 & Auxetic angle floor / clash $<65^\circ$ & Geometric Limit & Recovery to $65^\circ$. Warning above $|\mu|=0.222$ \\
+9 & 3D Liouville, Bing's house, 10-of-24 hex frames & 3D Limit & 2D/2.5D scope. Future 3D uses MATTopo~\cite{wang2024mattopo} \\
+10 & 3-axis CurviSlicer cone and $C-1$ jumps & Kinematic Limit & Cone bounds~\cite{etienne2019curvislicer}. $C$ islands need $\ge C-1$ travels \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Track 3: Pure-Quad O-Grids vs.\ Gmsh BoundaryLayer}
+Figure~\ref{fig:ogrid} and Table~\ref{tab:ogrid} compare 100\% pure-quad BRPS O-grids against hybrid quad-triangle Gmsh \texttt{BoundaryLayer}~\cite{geuzaine2009gmsh}. Here Scaled Jacobian $\text{SJ} = 1$ marks an ideal rectangle, whereas $\text{SJ} \le 0$ marks an inverted element that crashes solvers. Equiangular skewness $\max |90^\circ - \theta|/90^\circ \in [0,1]$ (Max Skew) measures corner distortion. We also compare finite-element Laplace Dirichlet energy ($E_{\text{FEM}}$) using bilinear $Q_1$ quads on BRPS and hybrid $Q_1$/$P_1$ elements (bilinear quads plus linear triangles) on Gmsh. Wall refinement ($h_{\text{in}} = 0.05$), ring deduplication, exact 1-form $u$ coordinates, and stretched elliptic smoothing~\cite{winslow1967elliptic} keep every quad positive.
+
+On the concentric annulus, BRPS reaches minimum SJ $\metricOgridCaBrpsMinSJ$ and max skewness $\metricOgridCaBrpsSkew$ (Gmsh minimum $\metricOgridCaGmshMinSJ$). Its $Q_1$ Laplace energy ($\metricOgridCaBrpsEnergy$) matches exact $2\pi/\ln(1/0.3) = \metricOgridCaExactEnergy$ within $\metricOgridCaBrpsErrPct$, alongside Gmsh's $\metricOgridCaGmshEnergy$ ($\metricOgridCaGmshErrPct$ error). On NACA 0012, pure-quad BRPS reaches minimum SJ $\metricOgridAfBrpsMinSJ$, beating Gmsh's $\metricOgridAfGmshMinSJ$, and matches Gmsh $Q_1$/$P_1$ energy ($\metricOgridAfBrpsEnergy$ vs.\ $\metricOgridAfGmshEnergy$, $\metricOgridAfEnergyDiffPct$ difference). On the 3-cylinder bank, the BRPS Voronoi-Atlas reaches minimum SJ $\metricOgridTbBrpsMinSJ$. Table~\ref{tab:ogrid} omits its global FEM energy because Voronoi patches place artificial Dirichlet walls inside the domain.

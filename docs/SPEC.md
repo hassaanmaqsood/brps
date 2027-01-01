@@ -1,4 +1,4 @@
-# BRPS v1.1-paper Formal Algorithm Specification
+# BRPS v0.1 Formal Algorithm Specification
 
 Scope: **2D planar domains and 2.5D lofted layer stacks** $\Omega \subset \mathbb{R}^2$ (simply connected $h=0$, annular $h=1$, and multi-hole $h \ge 2$). 3D volumetric hybrid shell inflation is treated as a bounded future-work track due to 3D Liouville rigidity, Bing's-house medial non-collapsibility, and 10-of-24 octahedral frame-field obstructions.
 
@@ -72,7 +72,7 @@ Addresses the three failure walls of linear screened-Poisson solvers: consistent
    - `precompensate_auxetic_cell(F_loc, mode="var_t")`: Optimizes internal re-entrant node offsets and per-strut widths $t \in [0.042, 0.105]$ under hard fabrication constraints `gap >= 0.04` and `min_strut_len >= 0.22`.
    - **Three-Zone Beltrami Policy Gate:**
      - $|\mu| \le 0.05$: passive pullback.
-     - $0.05 < |\mu| \le 0.268$ ($\alpha \ge 60^\circ$): VAR-T precompensation.
-     - $|\mu| > 0.27$ ($\alpha < 55^\circ$): emits `BELTRAMI_CLEARANCE_WARNING` recommending $\pm 1/4$ singularity insertion or topology switch.
+     - $0.05 < |\mu| \le 0.222$ ($\alpha \ge 65^\circ$): VAR-T precompensation (full $3\times 3$ periodic clearance, joint angle $\ge 22^\circ$, $t \in [0.042, 0.095]$).
+     - $|\mu| > 0.222$ ($\alpha < 65^\circ$): emits `BELTRAMI_CLEARANCE_WARNING` (strut caps saturate; recommend $\pm 1/4$ singularity insertion or topology switch).
 3. **Metric-Aware Periodic WFC (`wfc.py`):** Periodic $K \times M$ backtracking AC-4 with $D_4$ orientations, boundary pinning, and 0-island connectivity pruning.
 4. **Structured O-Grid Exporter (`ogrid.py`):** Exponentially stretched wall-normal layers with Scaled Jacobian, Skewness, wall-orthogonality diagnostics, and VTK/Gmsh export.

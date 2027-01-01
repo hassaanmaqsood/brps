@@ -1,20 +1,22 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Passive pullback shear cliff versus Polar-Frame VAR-T precompensation across shear angles $\alpha$.}
+\footnotesize
+\caption{Passive pullback versus Polar-Frame VAR-T on isolated periodic auxetic cells across shear angles $\alpha$ (unit period $L_0=1$, $|\eta|\equiv|\eta_{xy,x}|$, relative density $\rho/\rho_0$, minimum joint angle $\angle_{\min}$, fabrication guard status Feas.). Guards require $3\times 3$ gap $\ge 0.04$, length $\ge 0.22$, angle $\ge 22.00^\circ$, and $t \in [0.042, 0.095]$. At $55^\circ$ and $50^\circ$, the active $22.00^\circ$ bound cuts $E_x$ to $44.1\%$ and $23.8\%$; at $45^\circ$, struts collide ($\text{Gap}=-0.095$).}
 \label{tab:metamaterial}
-\setlength{\tabcolsep}{3.5pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{rrrrrrrr}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{rrrrrrrrrrrrr}
 \toprule
-$\alpha$ ($^\circ$) & $|\mu|$ & Pas. $E_x$ & Pas. $\nu_{xy}$ & Pas. $|\eta|$ & VAR-T $E_x$ & VAR-T $\nu_{xy}$ & VAR-T $|\eta|$ \\
+ & & \multicolumn{2}{c}{Passive} & \multicolumn{8}{c}{Polar-Frame VAR-T} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-12}
+$\alpha$ ($^\circ$) & $|\mu|$ & $E_x$ & $|\eta|$ & $E_x$ & $E_x/\rho$ & $E_y$ & $\nu_{xy}$ & $|\eta|$ & $\rho/\rho_0$ & Gap & $\angle_{\min}$ & Feas. \\
 \midrule
-90 & 0.0 & 100.0\% & -1.662 & 0.0 & 100.0\% & -1.662 & 0.0 \\
-75 & 0.1317 & 57.9\% & -1.4 & 3.2601 & 100.0\% & -1.662 & 0.0 \\
-65 & 0.2217 & 32.6\% & -1.241 & 3.2189 & 100.0\% & -1.662 & 0.0 \\
-60 & 0.2679 & 24.7\% & -1.19 & 3.0466 & 100.0\% & -1.662 & 0.0 \\
-55 & 0.3153 & 19.1\% & -1.153 & 2.8662 & 65.7\% & -1.408 & 0.0099 \\
-50 & 0.364 & 14.9\% & -1.125 & 2.6994 & 30.2\% & -1.536 & 0.0303 \\
-45 & 0.4142 & 11.7\% & -1.102 & 2.553 & 11.7\% & -1.052 & 0.1625 \\
+90 & 0.0 & 100.0\% & 0.0 & 100.0\% & 100.0\% & 100.0\% & -1.662 & 0.0 & 1.0 & 0.391 & 65.00$^\circ$ & Yes \\
+75 & 0.1317 & 57.9\% & 3.2601 & 102.9\% & 84.2\% & 93.1\% & -1.595 & 0.0074 & 1.22 & 0.276 & 47.96$^\circ$ & Yes \\
+65 & 0.2217 & 32.6\% & 3.2189 & 98.8\% & 69.1\% & 60.7\% & -1.449 & 0.0379 & 1.43 & 0.275 & 43.99$^\circ$ & Yes \\
+60 & 0.2679 & 24.7\% & 3.0466 & 80.2\% & 52.9\% & 45.9\% & -1.108 & 0.0724 & 1.52 & 0.167 & 32.15$^\circ$ & Yes \\
+55 & 0.3153 & 19.1\% & 2.8662 & 44.1\% & 25.4\% & 52.8\% & -0.799 & 0.2731 & 1.74 & 0.118 & 22.00$^\circ$ & Yes \\
+50 & 0.364 & 14.9\% & 2.6994 & 23.8\% & 11.7\% & 70.7\% & -0.599 & 0.5722 & 2.04 & 0.171 & 22.00$^\circ$ & Yes \\
+45 & 0.4142 & 11.7\% & 2.553 & 31.0\% & 16.9\% & 63.2\% & -0.424 & 0.6526 & 1.83 & -0.095 & 22.00$^\circ$ & No \\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\end{table*}

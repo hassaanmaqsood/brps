@@ -1,33 +1,40 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Stage 4 solver ablation on the Eccentric Square Annulus and Dumbbell Alcove benchmarks (auto-generated).}
+\footnotesize
+\caption{Cold-run solver comparison on Eccentric Annulus ($V=377$), non-convex Solid L-Bracket ($h=0$, $V=454$, five core solvers), and Dumbbell Alcove ($V=524$) on \metricCpuLabel{}. Times are medians of three runs after an LU cache flush; ``-'' marks direct solvers. Width metrics use local strip width $w=1/\|\nabla v\|$: coefficient of variation (CV), 95th-to-5th percentile ratio (P95/P5), and interior local extrema count (Ext.).}
 \label{tab:solver_ablation}
-\setlength{\tabcolsep}{3.5pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llrrrrr}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{llrrrrrrr}
 \toprule
-Domain & Method & Time (ms) & $\|v-u_H\|_\infty$ & CV & P95/P5 & Ext. \\
+Domain & Method & Time (ms) & Iters & $\|v-u_H\|_\infty$ & $\|v-v_E\|_\infty$ & CV & P95/P5 & Ext. \\
 \midrule
-Ecc. Ann. & Laplace (u\_H) & 0.0 & 0.0000 & 0.923 & 10.67$\times$ & 0 \\
-Ecc. Ann. & Dir-0 Raw (eps=20D) & 3.7 & 0.0791 & 1.839 & 27.78$\times$ & 0 \\
-Ecc. Ann. & H2 Box-Cox (eps=20D) & 2.83 & 0.0002 & 0.924 & 10.69$\times$ & 0 \\
-Ecc. Ann. & H2 Box-Cox (eps=0.08) & 3.6 & 0.1988 & 0.392 & 4.04$\times$ & 0 \\
-Ecc. Ann. & Hybrid Godunov-Newton (eps=0) & 182.56 & 0.2289 & 0.356 & 3.48$\times$ & 0 \\
-Ecc. Ann. & Oberman 16-dir AMLE & 759.9 & 0.2350 & 0.373 & 3.87$\times$ & 0 \\
-Ecc. Ann. & H3 Weighted Elliptic & 5.32 & 0.1062 & 0.63 & 6.03$\times$ & 0 \\
-Ecc. Ann. & H5 Exact-DMP (eps=0.08D) & 6.44 & 0.3063 & 0.644 & 19.72$\times$ & 0 \\
-Ecc. Ann. & p-Harmonic (p=8) & 65.3 & 0.1978 & 0.416 & 4.11$\times$ & 0 \\
-Ecc. Ann. & Heat Method (Crane 2013) & 4.14 & 1.0000 & 0.157 & 1.53$\times$ & 1 \\
-Dumbbell & Laplace (u\_H) & 0.0 & 0.0000 & 2.525 & 299.99$\times$ & 0 \\
-Dumbbell & Dir-0 Raw (eps=20D) & 3.12 & 0.0791 & 2.766 & 2073.56$\times$ & 0 \\
-Dumbbell & H2 Box-Cox (eps=20D) & 2.7 & 0.0002 & 2.524 & 299.22$\times$ & 0 \\
-Dumbbell & H2 Box-Cox (eps=0.08) & 3.18 & 0.1510 & 0.763 & 4.3$\times$ & 0 \\
-Dumbbell & Hybrid Godunov-Newton (eps=0) & 147.33 & 0.1817 & 0.622 & 3.53$\times$ & 0 \\
-Dumbbell & Oberman 16-dir AMLE & 663.93 & 0.1761 & 1.562 & 20.09$\times$ & 0 \\
-Dumbbell & H3 Weighted Elliptic & 3.87 & 0.0906 & 2.114 & 69.67$\times$ & 0 \\
-Dumbbell & H5 Exact-DMP (eps=0.08D) & 5.67 & 0.2975 & 0.854 & 16.23$\times$ & 0 \\
-Dumbbell & p-Harmonic (p=8) & 55.5 & 0.1602 & 1.593 & 17.93$\times$ & 0 \\
-Dumbbell & Heat Method (Crane 2013) & 3.3 & 1.0000 & 0.281 & 1.57$\times$ & 0 \\
+Ecc. Annulus & Laplace ($u_H$) & 3.01 & - & 0.0000 & 0.2353 & 0.923 & 10.67$\times$ & 0 \\
+Ecc. Annulus & Dir-0 Raw ($\epsilon=20D$) & 3.77 & - & 0.0791 & 0.3021 & 1.839 & 27.78$\times$ & 0 \\
+Ecc. Annulus & Box-Cox $q$-Log ($\epsilon=20D$) & 4.46 & - & 0.0002 & 0.2353 & 0.924 & 10.69$\times$ & 0 \\
+Ecc. Annulus & Box-Cox $q$-Log ($\epsilon=0.08D$) & 3.89 & - & 0.1382 & 0.1357 & 0.494 & 4.92$\times$ & 0 \\
+Ecc. Annulus & Godunov-Newton ($\epsilon=10^{-5}D$) & 616.11 & 4 & 0.2289 & 0.0082 & 0.356 & 3.48$\times$ & 0 \\
+Ecc. Annulus & Godunov-Newton ($\epsilon=0$) & 365.64 & 4 & 0.2289 & 0.0082 & 0.356 & 3.48$\times$ & 0 \\
+Ecc. Annulus & Graph 16-dir AMLE & 173.80 & 7 & 0.2350 & 0.0426 & 0.373 & 3.87$\times$ & 0 \\
+Ecc. Annulus & $p$-Harmonic ($p=8$) & 144.89 & 29 & 0.1978 & 0.0641 & 0.416 & 4.11$\times$ & 0 \\
+Ecc. Annulus & Heat Method (2-wall) & 15.90 & - & 0.2290 & 0.0397 & 0.369 & 3.65$\times$ & 0 \\
+Ecc. Annulus & Exact $v_E$ (EDT) & 2.67 & - & 0.2353 & 0.0000 & 0.355 & 3.47$\times$ & 0 \\
+\midrule
+L-Bracket ($h=0$) & Box-Cox $q$-Log ($\epsilon=20D$) & 10.88 & - & 0.0002 & 0.1565 & 0.647 & 4.80$\times$ & 0 \\
+L-Bracket ($h=0$) & Box-Cox $q$-Log ($\epsilon=0.08D$) & 10.21 & - & 0.0607 & 0.1906 & 0.624 & 4.84$\times$ & 0 \\
+L-Bracket ($h=0$) & Godunov-Newton ($\epsilon=0$) & 413.02 & 3 & 0.1552 & 0.0138 & 0.275 & 3.37$\times$ & 0 \\
+L-Bracket ($h=0$) & Graph 16-dir AMLE & 155.11 & 5 & 0.1584 & 0.0243 & 0.287 & 3.35$\times$ & 0 \\
+L-Bracket ($h=0$) & Heat Method (2-wall) & 13.94 & - & 0.1473 & 0.0691 & 0.346 & 3.40$\times$ & 0 \\
+\midrule
+Dumbbell Alcove & Laplace ($u_H$) & 3.99 & - & 0.0000 & 0.1785 & 2.859 & 216.19$\times$ & 0 \\
+Dumbbell Alcove & Dir-0 Raw ($\epsilon=20D$) & 7.54 & - & 0.0791 & 0.2432 & 3.294 & 1386.83$\times$ & 0 \\
+Dumbbell Alcove & Box-Cox $q$-Log ($\epsilon=20D$) & 15.45 & - & 0.0002 & 0.1786 & 2.856 & 215.88$\times$ & 0 \\
+Dumbbell Alcove & Box-Cox $q$-Log ($\epsilon=0.08D$) & 12.46 & - & 0.0837 & 0.1243 & 1.164 & 10.92$\times$ & 0 \\
+Dumbbell Alcove & Godunov-Newton ($\epsilon=10^{-5}D$) & 504.40 & 3 & 0.1860 & 0.0088 & 1.073 & 3.21$\times$ & 0 \\
+Dumbbell Alcove & Godunov-Newton ($\epsilon=0$) & 438.48 & 1 & 0.1860 & 0.0088 & 1.074 & 3.21$\times$ & 1 \\
+Dumbbell Alcove & Graph 16-dir AMLE & 218.89 & 10 & 0.1806 & 0.1403 & 1.442 & 15.85$\times$ & 0 \\
+Dumbbell Alcove & $p$-Harmonic ($p=8$) & 167.60 & 30 & 0.1620 & 0.1400 & 1.451 & 16.14$\times$ & 0 \\
+Dumbbell Alcove & Heat Method (2-wall) & 19.62 & - & 0.1971 & 0.0398 & 0.534 & 3.69$\times$ & 0 \\
+Dumbbell Alcove & Exact $v_E$ (EDT) & 15.78 & - & 0.1785 & 0.0000 & 0.771 & 3.17$\times$ & 1 \\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\end{table*}

@@ -1,31 +1,18 @@
-\section{Unified Feasibility Taxonomy and 3D Outlook}
+\section{Feasibility Taxonomy, 3D Outlook, and Limitations}
 \label{sec:feasibility}
 
-This section separates \emph{solvable engineering barriers} from \emph{proven mathematical and physical limits}. Table~\ref{tab:feasibility} classifies all ten failure modes examined in this study.
+\subsection{Unified Feasibility Taxonomy and 3D Obstructions}
+A reliable geometry engine separates \emph{solvable software bugs} from \emph{proven mathematical and physical limits}. Table~\ref{tab:feasibility} classifies all ten barriers studied here into four solved engineering problems and six hard limits.
 
-\begin{table*}[t]
-\centering
-\caption{Unified 10-row feasibility taxonomy. Rows 1--4 list solved engineering barriers. Rows 5--10 list proven mathematical and physical limits.}
-\label{tab:feasibility}
-\setlength{\tabcolsep}{4pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llll}
-\toprule
-\# & Phenomenon or Barrier & Classification & BRPS v1.1 Solution or Limit \\
-\midrule
-1 & Dir-0 ($\metricDirZeroSat$) / Neu-0 large-$\epsilon$ saturation & Engineering (Solved) & Box-Cox $q$-Log Dir-0 ($L_\infty = \metricBoxCoxLinf$ at $\epsilon=20D$) \\
-2 & Small-$\epsilon$ M-matrix, grid damping, and \texttt{f64} underflow & Engineering (Solved) & Lumped $M_L$ and Regime~B Godunov-Newton ($\metricGodunovItersZero$ iters at $\epsilon=0$) \\
-3 & 2.5D multi-layer CDT and LU slicing cost & Engineering (Solved) & Morphed-mesh reuse and lagged-LU PCG ($\metricStackSpeedup$) \\
-4 & Multi-hole collar reversal ($\partial_n u < 0$) & Engineering (Solved) & Monotone-Collar Cone LP ($\min \partial_n u > 0$) and Voronoi-Screened Atlas \\
-\midrule
-5 & Alcove $v_E$ bulb local maximum & Math Limit & Exact $v_E$ violates DMP. Use Oberman AMLE ($\metricDumbbellExtremaAMLE$ ext.) \\
-6 & Fixed-$M$ 10:1 tapering width limit & Physical Limit & Cannot stay in $[0.30,0.65]\text{ mm}$. Use Hysteresis T-Branching ($\metricFinTBPrintable$) \\
-7 & Alessandrini--Magnanini $h-1$ harmonic saddles & Topological Limit & $\sum m(z_k) = h-1$ is forced globally. Isolate with Voronoi-Screened patches \\
-8 & Clearance limit below $\alpha=55^\circ$ ($|\mu|>0.27$) & Geometric Limit & VAR-T works to $\alpha=60^\circ$. Below $55^\circ$, emit \texttt{BELTRAMI\_CLEARANCE\_WARNING} \\
-9 & 3D Liouville rigidity, Bing's house, 10-of-24 hex frames & 3D Limit & Limit v1.1 to 2D/2.5D. Future 3D uses MATTopo~\cite{wang2024mattopo} shell inflation \\
-10 & 3-axis CurviSlicer cone and $C-1$ island jumps & Kinematic Limit & 3-axis collision bounds~\cite{etienne2019curvislicer}. $C$ islands need $\ge C-1$ travels \\
-\bottomrule
-\end{tabular}}
-\end{table*}
+Three theorems explain why BRPS targets 2D parts and 2.5D stacks rather than arbitrary 3D volumes. First, Liouville's theorem~\cite{iwaniec2001liouville} restricts smooth 3D conformal maps to M\"obius transformations. Thus 3D volumes cannot fit general curved walls without shear. Second, the medial axis of a smooth 3D solid is generically a 2D sheet complex. Moreover, Bing's house~\cite{bing1964house} shows that a contractible 2D spine of a 3-ball need not collapse onto a 1D curve. Third, CubeCover~\cite{nieser2011cubecover} shows that only 10 of 24 octahedral frame singularities form valid hex meshes. Future 3D extensions should inflate shells around MATTopo medial scaffolds~\cite{wang2024mattopo} instead of solving unconstrained 3D frame fields.
 
-Three theorems constrain 3D volumetric generalizations. Liouville's theorem restricts 3D conformal maps to M{\"o}bius transformations. Bing's house shows that a smooth 3-ball does not always collapse to a 1D curve skeleton. Only 10 of 24 octahedral frame-field edge singularities are hex-valid~\cite{nieser2011cubecover}. Therefore, future 3D BRPS should use hybrid shell inflation built on MATTopo scaffolds~\cite{wang2024mattopo} and selective dual-sheet pillowing, not unconstrained 3D frame fields.
+In 3-axis curved printing, CurviSlicer~\cite{etienne2019curvislicer} sets nozzle-cone collision bounds. Furthermore, any slice with $C$ separate islands needs at least $C-1$ travel moves under every parameterization.
+
+\subsection{Scope and Limitations}
+Four concrete experimental bounds qualify the results in Sections~\ref{sec:verification} and~\ref{sec:validation}:
+\begin{enumerate}
+  \item \emph{Simulated kinematics without physical prints.} Track~1 evaluates analytical Klipper velocity profiles and 2D raster coverage on exported G-code. This model ignores nozzle pressure lag, thermal warping, and overhang droop. Hardware tolerance claims therefore need physical FDM test prints.
+  \item \emph{Non-branching $h=0$ spines and 1D branching tests.} Double-cover spiralization currently handles non-branching medial spines (such as the L-bracket in Fig.~\ref{fig:dumbbell}a). Branched $h=0$ skeletons need full Euler-tour seam unfolding to avoid crossing medial junctions. Likewise, the tapering and wavy-channel comparisons in Fig.~\ref{fig:tapering}(a) test 1D width profiles rather than 2D PDE toolpaths.
+  \item \emph{Isolated periodic auxetic cells.} Track~2 optimizes uniform periodic unit cells via 2D Euler-Bernoulli beams. Spatially graded full-part lattices, inter-cell thickness transitions, and continuum fillet stress concentrations are not yet evaluated.
+  \item \emph{Elliptic O-grid solves and unstitched Voronoi seams.} Track~3 verifies $Q_1$/$P_1$ Laplace energy. This elliptic metric is less sensitive to trailing-edge skewness than viscous Stokes or Navier-Stokes boundary layers. On multi-hole plates, Bi-MDF computes feasible integer seam counts without conforming cross-seam quad stitching.
+\end{enumerate}

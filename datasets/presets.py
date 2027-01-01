@@ -206,7 +206,7 @@ def get_presets() -> dict[str, dict[str, Any]]:
         "meta": {"R_in": 10.0, "R_out": 25.0, "units": "mm"},
     }
 
-    # --- v1.1-paper Presets ---
+    # --- v0.1 Shielded Multi-Hole & Benchmark Presets ---
     presets["dumbbell_alcove"] = {
         "description": "Main chamber with hole Gamma_1 connected via neck (r=0.22) to wider bulb (r=0.28) bounded by Gamma_0",
         "outer": _dumbbell_alcove_outer(r_chamber=0.85, r_neck=0.22, r_bulb=0.28, x_bulb=1.25),
@@ -238,24 +238,62 @@ def get_presets() -> dict[str, dict[str, Any]]:
     }
 
     presets["multi_hole_disparate_2"] = {
-        "description": "Domain with 2 holes of disparate radii (r1=0.30, r2=0.08)",
-        "outer": _rect(-1.0, -1.0, 1.0, 1.0, ccw=True),
+        "description": "Shielded domain with 2 holes of disparate radii (r1=0.30, r2=0.08)",
+        "outer": _rect(-1.2, -0.75, 1.2, 0.75, ccw=True),
         "holes": [
-            _circle(-0.32, 0.0, 0.30, n=56, ccw=False),
-            _circle(0.45, 0.0, 0.08, n=36, ccw=False),
+            _circle(-0.28, 0.0, 0.30, n=56, ccw=False),
+            _circle(0.24, 0.0, 0.08, n=36, ccw=False),
         ],
         "meta": {"h": 2, "radii": [0.30, 0.08]},
     }
 
     presets["multi_hole_asymmetric_3"] = {
-        "description": "Domain with 3 asymmetric holes (r=0.25, 0.13, 0.09)",
-        "outer": _rect(-1.1, -1.0, 1.1, 1.0, ccw=True),
+        "description": "Shielded domain with 3 asymmetric collinear holes (r=0.25, 0.13, 0.09)",
+        "outer": _rect(-1.2, -0.8, 1.2, 0.8, ccw=True),
         "holes": [
-            _circle(-0.42, -0.15, 0.25, n=52, ccw=False),
-            _circle(0.35, -0.25, 0.13, n=40, ccw=False),
-            _circle(0.15, 0.42, 0.09, n=36, ccw=False),
+            _circle(-0.60, 0.0, 0.25, n=52, ccw=False),
+            _circle(0.0, 0.0, 0.13, n=40, ccw=False),
+            _circle(0.52, 0.0, 0.09, n=36, ccw=False),
         ],
         "meta": {"h": 3, "radii": [0.25, 0.13, 0.09]},
+    }
+
+    # Solid (h=0) rounded stadium bar (34 x 16 mm) for Stage 2 Q-MAT medial retraction & double-cover spiral
+    stadium_pts = []
+    _L, _R = 18.0, 8.0
+    for _k in range(24):
+        _th = -math.pi / 2.0 + math.pi * _k / 23.0
+        stadium_pts.append([round(_L / 2.0 + _R * math.cos(_th), 6), round(_R * math.sin(_th), 6)])
+    for _k in range(24):
+        _th = math.pi / 2.0 + math.pi * _k / 23.0
+        stadium_pts.append([round(-_L / 2.0 + _R * math.cos(_th), 6), round(_R * math.sin(_th), 6)])
+    presets["solid_stadium"] = {
+        "description": "Solid (h=0) 34x16 mm rounded bar retracted to its 1D Q-MAT medial spine + Euler-tour double cover",
+        "outer": stadium_pts,
+        "holes": [],
+        "meta": {"h": 0, "L": 18.0, "R": 8.0, "units": "mm"},
+    }
+
+    # Non-convex solid (h=0) filleted L-bracket (30x30 mm, 12 mm arm width, 2 mm fillets) for Q-MAT pruning + double cover
+    _l_raw = np.array([[0.0, 0.0], [30.0, 0.0], [30.0, 12.0], [12.0, 12.0], [12.0, 30.0], [0.0, 30.0]])
+    _l_pts: list[list[float]] = []
+    _r_fil = 2.0
+    for _i in range(len(_l_raw)):
+        _p_prev = _l_raw[(_i - 1) % len(_l_raw)]
+        _p = _l_raw[_i]
+        _p_next = _l_raw[(_i + 1) % len(_l_raw)]
+        _v1 = (_p_prev - _p) / float(np.linalg.norm(_p_prev - _p))
+        _v2 = (_p_next - _p) / float(np.linalg.norm(_p_next - _p))
+        _p1 = _p + _r_fil * _v1
+        _p2 = _p + _r_fil * _v2
+        for _t in np.linspace(0.0, 1.0, 5):
+            _pt = (1.0 - _t) ** 2 * _p1 + 2.0 * (1.0 - _t) * _t * _p + _t**2 * _p2
+            _l_pts.append([round(float(_pt[0]), 6), round(float(_pt[1]), 6)])
+    presets["solid_l_bracket"] = {
+        "description": "Non-convex solid (h=0) 30x30 mm filleted L-bracket for Q-MAT corner-spur pruning + double-cover spiral",
+        "outer": _l_pts,
+        "holes": [],
+        "meta": {"h": 0, "size": 30.0, "arm": 12.0, "fillet": 2.0, "units": "mm"},
     }
 
     presets["lofted_stack_20L"] = {
@@ -357,7 +395,7 @@ def extrude_domain_to_stl(
         tris.append(np.array([a0, b0, b1]))
         tris.append(np.array([a0, b1, a1]))
 
-    return _write_binary_stl(out_path, np.asarray(tris, dtype=np.float64), header_text=f"BRPS v1.1 {out_path.name}")
+    return _write_binary_stl(out_path, np.asarray(tris, dtype=np.float64), header_text=f"BRPS v0.1 {out_path.name}")
 
 
 def export_benchmark_stls(stls_dir: Path | str | None = None) -> list[Path]:

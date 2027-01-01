@@ -1,0 +1,27 @@
+\begin{table}[!ht]
+\centering
+\footnotesize
+\caption{Simulated Klipper kinematics ($150$\,mm/s, $5000$\,mm/s$^2$, $0.14$\,s seam overhead) on a non-convex L-bracket (L-Brkt, $h=0$), three brackets, and external (Ext.) PrusaSlicer 2.7.2 Arachne ($0.20$\,mm layer, $M=36$, $0.16\%$ vs.\ $2.71\%$ void). Columns report track count ($M$), layer time, time saved (Save), retractions (Ret.), travel in mm (Trv.), and self-intersections (Int.).}
+\label{tab:am_kinematics}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{lrlrrrrr}
+\toprule
+Part & $M$ & Path & Time (s) & Save & Ret. & Trv. & Int. \\
+\midrule
+L-Brkt ($h=0$) & 8 & Spiral & 9.06 & 10.2\% & 0 & 0.0 & 0 \\
+L-Brkt ($h=0$) & 8 & Loops & 10.09 & 0.0\% & 7 & 5.9 & 0 \\
+\midrule
+Annular & 16 & Spiral & 15.90 & 12.8\% & 0 & 0.0 & 0 \\
+Annular & 16 & Loops & 18.23 & 0.0\% & 15 & 12.8 & 0 \\
+\midrule
+Square $90^\circ$ & 12 & Spiral & 9.19 & 15.2\% & 0 & 0.0 & 0 \\
+Square $90^\circ$ & 12 & Loops & 10.83 & 0.0\% & 11 & 9.2 & 0 \\
+\midrule
+Eccentric & 12 & Spiral & 9.00 & 15.4\% & 0 & 0.0 & 0 \\
+Eccentric & 12 & Loops & 10.64 & 0.0\% & 11 & 16.9 & 0 \\
+\midrule
+Annular (Ext.) & 36 & BRPS & 37.68 & 3.5\% & 0 & 0.0 & 0 \\
+Annular (Ext.) & 36 & Arachne & 39.05 & 0.0\% & 35 & 48.6 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,3 +1,6 @@
 strategy,transitions,printable_pct,void_area_pct,min_width_mm,max_width_mm
 Fixed-M (M=10),0,48.5,51.5,0.08,0.8
-BRPS Hysteresis T-Branching,16,100.0,0.0,0.32,0.472
+MAT Nearest-Int (Smooth),16,100.0,0.0,0.379,0.556
+MAT Nearest-Int (Wavy),12,100.0,0.0,0.423,0.481
+BRPS Hysteresis (Smooth),16,100.0,0.0,0.32,0.472
+BRPS Hysteresis (Wavy),0,100.0,0.0,0.408,0.442

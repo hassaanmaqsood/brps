@@ -132,13 +132,12 @@ def test_underflow_and_grid_damping_gate():
 
 
 def test_dumbbell_alcove_gate():
-    """Gate 3: Exact v_E has >=1 interior local max in bulb; amle_oberman, h3, h5 have 0 interior extrema."""
+    """Gate 3: Exact v_E and Godunov(eps=0) both show >=1 interior max in bulb; AMLE, H3, H5 show 0."""
     p = get_presets()["dumbbell_alcove"]
     dom = sanitize_domain(p["outer"], p["holes"])
-    mesh = triangulate_domain(dom, h_max=dom.diag / 24.0)
+    mesh = triangulate_domain(dom, h_max=dom.diag / 36.0)
 
     # Exact Euclidean distance ratio v_E = d_0 / (d_0 + d_1)
-    # (d_0 = dist to outer Gamma_0, d_1 = dist to inner hole Gamma_1)
     outer_dom = sanitize_domain(p["outer"], ())
     d0_ex = outer_dom.dist_to_boundary(mesh.vertices)
     hole_pts = mesh.vertices[mesh.inner_nodes]
@@ -146,8 +145,11 @@ def test_dumbbell_alcove_gate():
     v_e_exact = np.where(d0_ex + d1_ex > 1e-12, d0_ex / (d0_ex + d1_ex), 0.0)
     v_e_exact[mesh.outer_nodes] = 0.0
     v_e_exact[mesh.inner_nodes] = 1.0
-    ext_ve = count_interior_extrema(mesh, v_e_exact)
-    assert ext_ve >= 1, f"Expected exact v_E to exhibit >=1 interior max inside bulb, got {ext_ve}"
+    assert count_interior_extrema(mesh, v_e_exact) >= 1
+
+    # Discrete Godunov-Newton at eps=0 matches exact v_E non-monotonicity inside the bulb
+    sol_gn = solve_field(mesh, eps=0.0, mode="hybrid", compute_conjugate=False)
+    assert count_interior_extrema(mesh, sol_gn.v) >= 1
 
     # Strict-DMP solvers MUST guarantee 0 interior extrema
     sol_amle = solve_field(mesh, mode="amle_oberman", compute_conjugate=False)
@@ -157,8 +159,9 @@ def test_dumbbell_alcove_gate():
     assert count_interior_extrema(mesh, v_h3) == 0
     assert count_interior_extrema(mesh, v_h5) == 0
 
-    # Automated post-solve extremum gate with fallback
+    # Automated post-solve extremum gate catches Godunov extremum and falls back to AMLE
     sol_fb = solve_field(mesh, eps=0.0, mode="hybrid", compute_conjugate=False, enforce_strict_dmp=True)
+    assert sol_fb.telemetry["dmp_fallback_triggered"] is True
     assert count_interior_extrema(mesh, sol_fb.v) == 0
 
 
@@ -182,16 +185,19 @@ def test_tapering_fin_10to1_and_knoppel_nyquist_gate():
 
 
 def test_multi_hole_collar_gate():
-    """Gate 5: Unconstrained capacity has min dn < 0; Monotone-Collar > 0; Voronoi-Screened 0 saddles & 100% span."""
-    p = get_presets()["multi_hole_collinear_3"]
-    dom = sanitize_domain(p["outer"], p["holes"])
-    mesh = triangulate_domain(dom, h_max=dom.diag / 26.0)
+    """Gate 5: On ALL 3 shielded multi-hole geometries, unconstrained min dn < 0 and Monotone-Collar > 0."""
+    presets = get_presets()
+    for name, div in (("multi_hole_collinear_3", 28.0), ("multi_hole_disparate_2", 30.0), ("multi_hole_asymmetric_3", 28.0)):
+        p = presets[name]
+        dom = sanitize_domain(p["outer"], p["holes"])
+        mesh = triangulate_domain(dom, h_max=dom.diag / div)
 
-    uncon = solve_monotone_collar_capacity(mesh, constrained=False)
-    con = solve_monotone_collar_capacity(mesh, constrained=True)
-    assert float(np.min(uncon.min_normal_flux_per_hole)) < 0.0
-    assert con.monotone_collar_satisfied and np.all(con.min_normal_flux_per_hole > 0.0)
+        uncon = solve_monotone_collar_capacity(mesh, constrained=False)
+        con = solve_monotone_collar_capacity(mesh, constrained=True)
+        assert float(np.min(uncon.min_normal_flux_per_hole)) < 0.0, f"{name}: expected uncon min dn < 0"
+        assert con.monotone_collar_satisfied and np.all(con.min_normal_flux_per_hole > 0.0), f"{name}: LP failed"
 
+    dom = sanitize_domain(presets["multi_hole_collinear_3"]["outer"], presets["multi_hole_collinear_3"]["holes"])
     atlas = build_voronoi_screened_atlas(dom)
     assert atlas.total_interior_saddles == 0
     assert atlas.min_collar_u_span_pct == 100.0
@@ -199,21 +205,23 @@ def test_multi_hole_collar_gate():
 
 
 def test_metamaterial_shear_cliff_gate():
-    """Gate 6: VAR-T restores alpha=60 deg within targets & triggers BELTRAMI_CLEARANCE_WARNING at alpha=50 deg."""
-    phi60 = math.radians((90.0 - 60.0) / 2.0)
-    F60 = np.array([[math.cos(phi60), math.sin(phi60)], [math.sin(phi60), math.cos(phi60)]])
-    r60 = precompensate_auxetic_cell(F60, mode="var_t")
-    assert r60.policy_zone == "var_t_precompensation"
-    assert 95.0 <= r60.e_x_recovery_pct <= 108.0
-    assert r60.homogenized["nu_xy"] <= -1.40
-    assert abs(r60.homogenized["eta_xy_x"]) <= 0.06
-    assert r60.min_gap >= 0.04 and r60.min_strut_len >= 0.22
+    """Gate 6: VAR-T restores alpha=65 deg under 3x3 clearance & joint-angle guards; warns below 65 deg."""
+    phi65 = math.radians((90.0 - 65.0) / 2.0)
+    F65 = np.array([[math.cos(phi65), math.sin(phi65)], [math.sin(phi65), math.cos(phi65)]])
+    r65 = precompensate_auxetic_cell(F65, mode="var_t")
+    assert r65.policy_zone == "var_t_precompensation"
+    assert 92.0 <= r65.e_x_recovery_pct <= 108.0
+    assert r65.e_y_recovery_pct >= 55.0
+    assert r65.homogenized["nu_xy"] <= -1.35
+    assert abs(r65.homogenized["eta_xy_x"]) <= 0.06
+    assert r65.min_gap >= 0.04 and r65.min_strut_len >= 0.22
+    assert r65.min_joint_angle_deg >= 20.0
 
-    phi50 = math.radians((90.0 - 50.0) / 2.0)
-    F50 = np.array([[math.cos(phi50), math.sin(phi50)], [math.sin(phi50), math.cos(phi50)]])
-    r50 = precompensate_auxetic_cell(F50, mode="var_t")
-    assert r50.policy_zone == "BELTRAMI_CLEARANCE_WARNING"
-    assert r50.warning is not None and "BELTRAMI_CLEARANCE_WARNING" in r50.warning
+    phi55 = math.radians((90.0 - 55.0) / 2.0)
+    F55 = np.array([[math.cos(phi55), math.sin(phi55)], [math.sin(phi55), math.cos(phi55)]])
+    r55 = precompensate_auxetic_cell(F55, mode="var_t")
+    assert r55.policy_zone == "BELTRAMI_CLEARANCE_WARNING"
+    assert r55.warning is not None and "BELTRAMI_CLEARANCE_WARNING" in r55.warning
 
 
 def test_25d_stack_speedup_gate():

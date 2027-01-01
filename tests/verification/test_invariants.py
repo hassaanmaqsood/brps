@@ -16,7 +16,7 @@ from core.hygiene import sanitize_domain
 from core.mesh import triangulate_domain
 from core.pipeline import run_brps
 from core.retract import detect_harmonic_saddles, extract_medial_retract, quantize_seams_bimdf
-from core.solver import count_interior_extrema, solve_laplace, solve_screened_poisson_morph
+from core.solver import count_interior_extrema, solve_field, solve_laplace, solve_screened_poisson_morph
 from datasets.presets import get_presets
 
 
@@ -136,3 +136,34 @@ def test_stage6_backends_functional_gate(tmp_path: Path):
     msh_p = export_gmsh(ogrid, tmp_path / "test.msh")
     assert "DATASET UNSTRUCTURED_GRID" in vtk_p.read_text()
     assert "$Elements" in msh_p.read_text()
+
+
+def test_airfoil_ogrid_positive_jacobian_gate():
+    """Gate 4: Resolved NACA 0012 airfoil O-Grid must stay strictly positive-Jacobian."""
+    preset = get_presets()["airfoil_ogrid"]
+    domain = sanitize_domain(preset["outer"], preset["holes"])
+    mesh = triangulate_domain(domain, h_max=0.22, h_inner=0.05)
+    sol = solve_field(mesh, lam=0.0, compute_conjugate=True)
+    from core.jacobian import PullbackMap
+
+    og_af = generate_ogrid(PullbackMap(sol), n_u=56, n_v=12, growth_rate=1.18, cluster_inner=True)
+    assert float(np.min(og_af.scaled_jacobians)) > 0.05, (
+        f"Airfoil O-Grid produced invalid/low Jacobian: min={np.min(og_af.scaled_jacobians):.4f}"
+    )
+
+
+def test_solid_h0_medial_retract_spiral_gate():
+    """Gate 5: Non-convex solid L-bracket (h=0) Q-MAT pruning + double-cover spiral has 0 self-intersections."""
+    from core.retract import double_cover_slit_polygon
+
+    p = get_presets()["solid_l_bracket"]
+    dom = sanitize_domain(p["outer"], ())
+    tree = extract_medial_retract(dom, sample_density=160)
+    slit = double_cover_slit_polygon(tree, half_width=0.45)
+    res = run_brps(p["outer"], [slit.tolist()], lam=0.5, h_max=1.1)
+    assert res.pullback is not None
+    jac = res.pullback.compute_jacobians()
+    assert float(np.mean(jac.det_J > 0.0)) == 1.0
+    sp = generate_spiral_path(res.pullback, n_tracks=8, samples_per_turn=96)
+    assert len(sp.points) >= 8 * 96 - 10
+    assert sp.self_intersections == 0

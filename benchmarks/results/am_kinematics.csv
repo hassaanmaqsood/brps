@@ -1,3 +1,9 @@
-strategy,layer_time_s,print_length_mm,travel_distance_mm,retractions,max_pa_velocity_swing_mm_s,mean_corner_vel_drop_mm_s,self_intersections
-BRPS Single-Stroke Spiral,16.844,1708.323,0.0,0.0,144.695,143.993,0
-Classic Concentric Loops,19.203,1706.545,12.942,15.0,145.599,135.903,0
+geometry,tracks,strategy,layer_time_s,time_saved_pct,retractions,travel_distance_mm,self_intersections
+Solid L-Bracket (h=0),8,BRPS Single-Stroke Spiral,9.062,10.2,0,0.0,0
+Solid L-Bracket (h=0),8,Classic Concentric Loops,10.092,0.0,7,5.94,0
+Annular Bracket,16,BRPS Single-Stroke Spiral,15.903,12.8,0,0.0,0
+Annular Bracket,16,Classic Concentric Loops,18.231,0.0,15,12.84,0
+Square Bracket (90° Corners),12,BRPS Single-Stroke Spiral,9.188,15.2,0,0.0,0
+Square Bracket (90° Corners),12,Classic Concentric Loops,10.833,0.0,11,9.18,0
+Eccentric Annulus,12,BRPS Single-Stroke Spiral,8.996,15.4,0,0.0,0
+Eccentric Annulus,12,Classic Concentric Loops,10.638,0.0,11,16.87,0

@@ -1,5 +1,7 @@
-domain,tool,status,quads,min_scaled_jacobian,mean_scaled_jacobian,max_skewness,wall_ortho_err_deg
-naca0012_airfoil,BRPS v1.1 O-Grid,OK,672,-0.4851,0.9369,1.0,11.2
-naca0012_airfoil,Gmsh BoundaryLayer,OK,624,0.1097,0.9898,0.93,
-tube_bank_3cyl,Gmsh BoundaryLayer,OK,1080,0.9978,0.9978,0.0419,
-tube_bank_3cyl,BRPS v1.1 Voronoi-Atlas O-Grid,OK,768,0.0,0.9715,1.0,4.3
+domain,tool,status,quads,tris,min_scaled_jacobian,mean_scaled_jacobian,max_skewness,wall_ortho_err_deg,fem_energy
+concentric_annulus,BRPS O-Grid,OK,576,0,0.9918,0.9977,0.0814,1.11,5.2301
+naca0012_airfoil,BRPS O-Grid,OK,672,0,0.1405,0.9528,0.9103,29.25,3.129
+concentric_annulus,Gmsh BoundaryLayer,OK,512,1562,0.9988,0.9988,0.0314,,5.223
+naca0012_airfoil,Gmsh BoundaryLayer,OK,624,3592,0.1097,0.9898,0.93,,3.121
+tube_bank_3cyl,Gmsh BoundaryLayer,OK,1080,536,0.9978,0.9978,0.0419,,8.7381
+tube_bank_3cyl,BRPS Voronoi-Atlas O-Grid,OK,768,0,0.4344,0.9106,0.714,9.84,

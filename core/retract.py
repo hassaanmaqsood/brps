@@ -234,6 +234,91 @@ def build_hole_bridges(domain: PolyDomain) -> list[tuple[np.ndarray, np.ndarray]
     return [mst[u][v]["seg"] for u, v in mst.edges]
 
 
+def double_cover_slit_polygon(tree: MedialTree, half_width: float, *, cap_pts: int = 8) -> np.ndarray:
+    """Inflate a 1D non-branching medial spine into a CW Euler-tour double-cover slit loop.
+
+    Turns a simply connected (h=0) part's medial spine into a topological circle S^1 so
+    harmonic 1-form synthesis wraps smoothly around both sides of the spine without folding.
+    """
+    verts = tree.vertices
+    if len(verts) == 1 or len(tree.edges) == 0:
+        c = verts[0]
+        th = np.linspace(0.0, -2.0 * math.pi, max(12, 2 * cap_pts), endpoint=False)
+        return np.column_stack([c[0] + half_width * np.cos(th), c[1] + half_width * np.sin(th)])
+
+    # Extract ordered longest path (principal spine) between degree-1 endpoints
+    adj: dict[int, list[int]] = {i: [] for i in range(len(verts))}
+    for u, v in tree.edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    leaves = [i for i, nbs in adj.items() if len(nbs) == 1]
+    start = leaves[0] if leaves else 0
+    # Two-pass BFS for tree diameter path
+    def _farthest(src: int) -> tuple[int, dict[int, int]]:
+        parent = {src: -1}
+        q = [src]
+        last = src
+        for u in q:
+            last = u
+            for w in adj[u]:
+                if w not in parent:
+                    parent[w] = u
+                    q.append(w)
+        return last, parent
+
+    a_end, _ = _farthest(start)
+    b_end, par = _farthest(a_end)
+    path_idx = []
+    cur = b_end
+    while cur != -1:
+        path_idx.append(cur)
+        cur = par[cur]
+    path_idx.reverse()
+
+    # Subsample spine uniformly to avoid micro-steps
+    raw = verts[path_idx]
+    seg_lens = np.linalg.norm(np.diff(raw, axis=0), axis=1)
+    cum = np.concatenate([[0.0], np.cumsum(seg_lens)])
+    total_len = float(cum[-1])
+    if total_len < 1e-9:
+        c = raw[0]
+        th = np.linspace(0.0, -2.0 * math.pi, max(12, 2 * cap_pts), endpoint=False)
+        return np.column_stack([c[0] + half_width * np.cos(th), c[1] + half_width * np.sin(th)])
+
+    n_sp = max(6, min(28, int(round(total_len / max(half_width * 2.5, 1e-4)))))
+    s_grid = np.linspace(0.0, total_len, n_sp)
+    spine = np.column_stack([np.interp(s_grid, cum, raw[:, 0]), np.interp(s_grid, cum, raw[:, 1])])
+    # Smooth interior bend corners so inner normal offsets never pinch on non-convex L/U spines
+    if len(spine) >= 3:
+        for _ in range(4):
+            spine[1:-1] = 0.25 * spine[:-2] + 0.5 * spine[1:-1] + 0.25 * spine[2:]
+
+    # Compute unit tangents and left normals along spine
+    tans = np.zeros_like(spine)
+    tans[0] = spine[1] - spine[0]
+    tans[-1] = spine[-1] - spine[-2]
+    if len(spine) > 2:
+        tans[1:-1] = spine[2:] - spine[:-2]
+    tans /= np.maximum(np.linalg.norm(tans, axis=1, keepdims=True), 1e-12)
+    norms = np.column_stack([-tans[:, 1], tans[:, 0]])
+
+    # Build CW capsule: top side forward (0 -> N-1), right semicircle, bottom side backward (N-1 -> 0), left semicircle
+    ring: list[np.ndarray] = []
+    for i in range(len(spine)):
+        ring.append(spine[i] + half_width * norms[i])
+    ang_end = math.atan2(norms[-1, 1], norms[-1, 0])
+    for k in range(1, cap_pts):
+        ang = ang_end - math.pi * k / cap_pts
+        ring.append(spine[-1] + half_width * np.array([math.cos(ang), math.sin(ang)]))
+    for i in range(len(spine) - 1, -1, -1):
+        ring.append(spine[i] - half_width * norms[i])
+    ang_start = math.atan2(-norms[0, 1], -norms[0, 0])
+    for k in range(1, cap_pts):
+        ang = ang_start - math.pi * k / cap_pts
+        ring.append(spine[0] + half_width * np.array([math.cos(ang), math.sin(ang)]))
+    return np.asarray(ring, dtype=np.float64)
+
+
 def detect_harmonic_saddles(
     vertices: np.ndarray,
     faces: np.ndarray,

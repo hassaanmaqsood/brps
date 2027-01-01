@@ -1,22 +1,24 @@
-\begin{table}[t]
+\begin{table}[!ht]
 \centering
-\caption{Multi-hole collar monotonicity and Voronoi-Screened Atlas metrics across three benchmark topologies.}
+\footnotesize
+\caption{Multi-hole collar normal flux ($\min\partial_n u$), flux imbalance ratio (Imb., $\max q_j / \min q_j$), interior saddles (Sad.), and monotone collar coverage (Span).}
 \label{tab:multihole}
-\setlength{\tabcolsep}{3.5pt}
-\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{llrrrr}
 \toprule
-Domain & Strategy & $\min \partial_n u$ & Imbal. & Saddles & Span (\%) \\
+Plate & Mode & $\min\partial_n u$ & Imb. & Sad. & Span \\
 \midrule
-collinear\_3 & Unconstrained Capacity & 0.0026 & 1.0 & 2 & 100.0 \\
-collinear\_3 & Monotone-Collar Cone LP & 0.0443 & 1.028 & 2 & 100.0 \\
-collinear\_3 & Voronoi-Screened Atlas & $>0$ (per-patch) & 1.0 & 0 & 100.0 \\
-disparate\_2 & Unconstrained Capacity & 0.2869 & 1.0 & 1 & 100.0 \\
-disparate\_2 & Monotone-Collar Cone LP & 0.2869 & 1.0 & 1 & 100.0 \\
-disparate\_2 & Voronoi-Screened Atlas & $>0$ (per-patch) & 1.0 & 0 & 100.0 \\
-asymmetric\_3 & Unconstrained Capacity & 0.2781 & 1.0 & 2 & 100.0 \\
-asymmetric\_3 & Monotone-Collar Cone LP & 0.2781 & 1.0 & 2 & 100.0 \\
-asymmetric\_3 & Voronoi-Screened Atlas & $>0$ (per-patch) & 1.0 & 0 & 100.0 \\
+Collinear 3 & Unconstrained & -0.217 & 1.00 & 2 & 0\% \\
+Collinear 3 & Collar Cone LP & +0.045 & 1.16 & 2 & 100\% \\
+Collinear 3 & Voronoi Atlas & $>0$ & 1.00 & 0 & 100\% \\
+\midrule
+Disparate 2 & Unconstrained & -0.245 & 1.00 & 1 & 0\% \\
+Disparate 2 & Collar Cone LP & +0.049 & 1.08 & 1 & 100\% \\
+Disparate 2 & Voronoi Atlas & $>0$ & 1.00 & 0 & 100\% \\
+\midrule
+Asymmetric 3 & Unconstrained & -0.175 & 1.00 & 2 & 0\% \\
+Asymmetric 3 & Collar Cone LP & +0.045 & 1.11 & 2 & 100\% \\
+Asymmetric 3 & Voronoi Atlas & $>0$ & 1.00 & 0 & 100\% \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}

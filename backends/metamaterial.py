@@ -268,10 +268,15 @@ class PrecompensationResult:
     homogenized: dict[str, float]
     ref_homogenized: dict[str, float]
     e_x_recovery_pct: float
-    strut_widths: np.ndarray  # (6,) in [0.042, 0.105]
-    node_offsets: np.ndarray  # (2, 2) offsets of internal re-entrant nodes v2, v3
+    e_y_recovery_pct: float
+    rho_ratio: float
+    strut_widths: np.ndarray  # (6,) in [0.042, 0.095]
+    node_offsets: np.ndarray  # (3, 2) offsets of internal nodes v1, v2, v3
+    compensated_nodes: np.ndarray  # (4, 2) physical periodic node positions
+    lattice_vectors: tuple[np.ndarray, np.ndarray]  # (a1, a2) Bravais lattice vectors
     min_gap: float
     min_strut_len: float
+    min_joint_angle_deg: float
     feasible: bool
 
 
@@ -293,26 +298,53 @@ def polar_decompose_and_beltrami(F: np.ndarray) -> tuple[np.ndarray, np.ndarray,
 
 
 def evaluate_beltrami_policy(F: np.ndarray) -> tuple[str, float, float, str | None]:
-    """Three-zone Beltrami policy gate: <=0.05 passive, <=0.268 VAR-T, >0.27 BELTRAMI_CLEARANCE_WARNING."""
+    """Three-zone Beltrami policy gate: <=0.05 passive, <=0.222 VAR-T, >0.222 clearance warning."""
     _, _, mu, alpha_deg = polar_decompose_and_beltrami(F)
     if mu <= 0.05:
         return "passive_pullback", mu, alpha_deg, None
-    if mu <= 0.2685:
+    if mu <= 0.225:
         return "var_t_precompensation", mu, alpha_deg, None
     msg = (
-        f"BELTRAMI_CLEARANCE_WARNING: |mu|={mu:.3f} > 0.27 (alpha={alpha_deg:.1f} deg < 55 deg). "
-        "Recommend +/-1/4 singularity insertion or topology switch."
+        f"BELTRAMI_CLEARANCE_WARNING: |mu|={mu:.3f} > 0.222 (alpha={alpha_deg:.1f} deg < 65 deg). "
+        "Strut thickness caps saturate; recommend +/-1/4 singularity insertion or topology switch."
     )
     return "BELTRAMI_CLEARANCE_WARNING", mu, alpha_deg, msg
 
 
-def _seg_to_seg_dist(a0: np.ndarray, a1: np.ndarray, b0: np.ndarray, b1: np.ndarray) -> float:
-    """Approximate minimum Euclidean distance between two 2D line segments via dense sampling."""
-    ts = np.linspace(0.15, 0.85, 7)
-    pa = a0[None, :] + ts[:, None] * (a1 - a0)[None, :]
-    pb = b0[None, :] + ts[:, None] * (b1 - b0)[None, :]
-    d2 = np.sum((pa[:, None, :] - pb[None, :, :]) ** 2, axis=2)
-    return float(math.sqrt(float(np.min(d2))))
+def _point_to_seg_dist2(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
+    ab = b - a
+    ab2 = float(ab[0] * ab[0] + ab[1] * ab[1])
+    if ab2 < 1e-24:
+        dx, dy = float(p[0] - a[0]), float(p[1] - a[1])
+        return dx * dx + dy * dy
+    t = float(((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / ab2)
+    if t < 0.0:
+        t = 0.0
+    elif t > 1.0:
+        t = 1.0
+    dx = float(p[0] - (a[0] + t * ab[0]))
+    dy = float(p[1] - (a[1] + t * ab[1]))
+    return dx * dx + dy * dy
+
+
+def _exact_seg_dist(a0: np.ndarray, a1: np.ndarray, b0: np.ndarray, b1: np.ndarray) -> float:
+    """Exact analytic minimum Euclidean distance between two closed 2D line segments."""
+    d1x, d1y = float(a1[0] - a0[0]), float(a1[1] - a0[1])
+    d2x, d2y = float(b1[0] - b0[0]), float(b1[1] - b0[1])
+    denom = d1x * d2y - d1y * d2x
+    if abs(denom) > 1e-18:
+        rx, ry = float(b0[0] - a0[0]), float(b0[1] - a0[1])
+        t = (rx * d2y - ry * d2x) / denom
+        u = (rx * d1y - ry * d1x) / denom
+        if 0.0 <= t <= 1.0 and 0.0 <= u <= 1.0:
+            return 0.0
+    d2 = min(
+        _point_to_seg_dist2(a0, b0, b1),
+        _point_to_seg_dist2(a1, b0, b1),
+        _point_to_seg_dist2(b0, a0, a1),
+        _point_to_seg_dist2(b1, a0, a1),
+    )
+    return math.sqrt(d2)
 
 
 def _homogenize_var_t_cell(
@@ -324,8 +356,8 @@ def _homogenize_var_t_cell(
     l: float = 0.65,
     theta_deg: float = 25.0,
     E_solid: float = 1.0,
-) -> tuple[dict[str, float], float, float]:
-    """Evaluate Euler-Bernoulli periodic homogenization + min_gap + min_strut_len for VAR-T cell."""
+) -> tuple[dict[str, float], float, float, float, np.ndarray, tuple[np.ndarray, np.ndarray]]:
+    """Evaluate Euler-Bernoulli periodic homogenization + exact 3x3 clearance + min joint angle."""
     th = math.radians(theta_deg)
     dx = l * math.cos(th)
     dy = l * math.sin(th)
@@ -338,7 +370,6 @@ def _homogenize_var_t_cell(
 
     ref_nodes = np.array([[0.0, 0.0], [0.0, h], [dx, h - dy], [dx, dy]], dtype=np.float64)
     nodes = (F_loc @ ref_nodes.T).T
-    # Apply internal node offsets to free internal nodes (v1, v2, v3) keeping periodic lattice vectors fixed
     if len(node_offsets) == 3:
         nodes[1] += node_offsets[0]
         nodes[2] += node_offsets[1]
@@ -359,7 +390,8 @@ def _homogenize_var_t_cell(
     n_dof = 12
     K = np.zeros((n_dof, n_dof), dtype=np.float64)
     beam_data = []
-    seg_geom: list[tuple[np.ndarray, np.ndarray, float]] = []
+    seg_geom: list[tuple[np.ndarray, np.ndarray, float, tuple[int, int, int], tuple[int, int, int]]] = []
+    node_dirs: list[list[np.ndarray]] = [[] for _ in range(4)]
     min_len = float("inf")
     solid_area = 0.0
 
@@ -367,8 +399,13 @@ def _homogenize_var_t_cell(
         shift = sx * a1 + sy * a2
         p0 = nodes[i]
         p1 = nodes[j] + shift
-        L = float(np.linalg.norm(p1 - p0))
+        vec = p1 - p0
+        L = float(np.linalg.norm(vec))
         min_len = min(min_len, L)
+        if L > 1e-12:
+            uvec = vec / L
+            node_dirs[i].append(uvec)
+            node_dirs[j].append(-uvec)
         tb = float(strut_widths[b_idx])
         solid_area += L * tb
         ke = _beam_stiffness_2d(p0, p1, E_solid, tb)
@@ -377,17 +414,60 @@ def _homogenize_var_t_cell(
             for b_l in range(6):
                 K[dofs[a_l], dofs[b_l]] += ke[a_l, b_l]
         beam_data.append((dofs, ke, shift))
-        seg_geom.append((p0, p1, tb))
+        # Store periodic endpoint keys (node_id, cell_sx, cell_sy) for exact adjacency detection
+        seg_geom.append((p0, p1, tb, (i, 0, 0), (j, sx, sy)))
 
-    # Fabrication clearance gap between non-adjacent struts (re-entrant apex-to-apex & inclined pairs)
-    non_adj_pairs = [(1, 4), (2, 5), (0, 3), (1, 5), (2, 4)]
+    # Minimum opening angle between any two incident beams at each periodic node
+    min_joint_angle_deg = 180.0
+    for dirs in node_dirs:
+        nd = len(dirs)
+        for ia in range(nd):
+            for ib in range(ia + 1, nd):
+                c_ang = float(np.clip(np.dot(dirs[ia], dirs[ib]), -1.0, 1.0))
+                ang = math.degrees(math.acos(c_ang))
+                if ang < min_joint_angle_deg:
+                    min_joint_angle_deg = ang
+
+    # Exact clearance gap over ALL non-adjacent beam pairs across the full 3x3 periodic Bravais stencil
+    # Fast AABB rejection before calling exact segment-to-segment distance
     min_gap = float("inf")
-    for ia, ib in non_adj_pairs:
-        p0a, p1a, ta = seg_geom[ia]
-        p0b, p1b, tb = seg_geom[ib]
-        d_cl = _seg_to_seg_dist(p0a, p1a, p0b, p1b) - 0.5 * (ta + tb)
-        if d_cl < min_gap:
-            min_gap = d_cl
+    shifts_3x3 = [(s1, s2, float(s1 * a1[0] + s2 * a2[0]), float(s1 * a1[1] + s2 * a2[1])) for s1 in (-1, 0, 1) for s2 in (-1, 0, 1)]
+    b_bounds = [
+        (
+            float(min(p0[0], p1[0])),
+            float(max(p0[0], p1[0])),
+            float(min(p0[1], p1[1])),
+            float(max(p0[1], p1[1])),
+        )
+        for p0, p1, _, _, _ in seg_geom
+    ]
+    for ia in range(len(seg_geom)):
+        p0a, p1a, ta, ka0, ka1 = seg_geom[ia]
+        ax0, ax1, ay0, ay1 = b_bounds[ia]
+        for ib in range(ia, len(seg_geom)):
+            p0b, p1b, tb, kb0, kb1 = seg_geom[ib]
+            bx0, bx1, by0, by1 = b_bounds[ib]
+            half_w = 0.5 * (ta + tb)
+            for s1, s2, sx_v, sy_v in shifts_3x3:
+                if ia == ib and s1 == 0 and s2 == 0:
+                    continue
+                # AABB lower bound on center-to-center distance
+                dx_b = max(0.0, bx0 + sx_v - ax1, ax0 - (bx1 + sx_v))
+                dy_b = max(0.0, by0 + sy_v - ay1, ay0 - (by1 + sy_v))
+                if dx_b * dx_b + dy_b * dy_b >= (min_gap + half_w) ** 2 and min_gap < float("inf"):
+                    continue
+                kb0_s = (kb0[0], kb0[1] + s1, kb0[2] + s2)
+                kb1_s = (kb1[0], kb1[1] + s1, kb1[2] + s2)
+                if ka0 == kb0_s or ka0 == kb1_s or ka1 == kb0_s or ka1 == kb1_s:
+                    continue
+                d_cl = _exact_seg_dist(
+                    p0a,
+                    p1a,
+                    np.array([p0b[0] + sx_v, p0b[1] + sy_v]),
+                    np.array([p1b[0] + sx_v, p1b[1] + sy_v]),
+                ) - half_w
+                if d_cl < min_gap:
+                    min_gap = d_cl
 
     strain_cases = [
         np.array([[1.0, 0.0], [0.0, 0.0]]),
@@ -432,7 +512,7 @@ def _homogenize_var_t_cell(
         "nu_xy": -float(S[1, 0]) / float(S[0, 0]),
         "eta_xy_x": float(S[2, 0]) / float(S[0, 0]),
     }
-    return hom, float(min_gap), float(min_len)
+    return hom, float(min_gap), float(min_len), float(min_joint_angle_deg), nodes, (a1, a2)
 
 
 _PRECOMP_CACHE: dict[tuple[float, float, float, str], PrecompensationResult] = {}
@@ -442,11 +522,12 @@ def precompensate_auxetic_cell(
     F: np.ndarray,
     *,
     mode: str = "var_t",
-    t_bounds: tuple[float, float] = (0.042, 0.105),
+    t_bounds: tuple[float, float] = (0.042, 0.095),
     min_gap_req: float = 0.04,
     min_len_req: float = 0.22,
+    min_angle_req_deg: float = 22.0,
 ) -> PrecompensationResult:
-    """Polar-Frame VAR-T precompensation with three-zone Beltrami policy gate and hard clearance guards."""
+    """Polar-Frame VAR-T precompensation with 3x3 periodic clearance & joint-angle fabrication guards."""
     _, F_loc, mu, alpha_deg = polar_decompose_and_beltrami(F)
     zone, _, _, warning = evaluate_beltrami_policy(F)
 
@@ -459,8 +540,8 @@ def precompensate_auxetic_cell(
 
     if zone == "passive_pullback" or mode == "passive":
         t_vec = np.full(6, 0.06, dtype=np.float64)
-        offs = np.zeros((2, 2), dtype=np.float64)
-        hom, mgap, mlen = _homogenize_var_t_cell(F_loc, offs, t_vec)
+        offs = np.zeros((3, 2), dtype=np.float64)
+        hom, mgap, mlen, mang, comp_nodes, lat_vecs = _homogenize_var_t_cell(F_loc, offs, t_vec)
         res = PrecompensationResult(
             beltrami_mu=mu,
             shear_angle_deg=alpha_deg,
@@ -469,11 +550,16 @@ def precompensate_auxetic_cell(
             homogenized=hom,
             ref_homogenized=ref,
             e_x_recovery_pct=100.0 * hom["E_x"] / ref["E_x"],
+            e_y_recovery_pct=100.0 * hom["E_y"] / ref["E_y"],
+            rho_ratio=hom["rho"] / ref["rho"],
             strut_widths=t_vec,
             node_offsets=offs,
+            compensated_nodes=comp_nodes,
+            lattice_vectors=lat_vecs,
             min_gap=mgap,
             min_strut_len=mlen,
-            feasible=(mgap >= min_gap_req and mlen >= min_len_req),
+            min_joint_angle_deg=mang,
+            feasible=(mgap >= min_gap_req and mlen >= min_len_req and mang >= min_angle_req_deg),
         )
         _PRECOMP_CACHE[cache_key] = res
         return res
@@ -491,30 +577,50 @@ def precompensate_auxetic_cell(
     def _loss(x: np.ndarray) -> float:
         offs, t_vec = _unpack(x)
         try:
-            hom, mgap, mlen = _homogenize_var_t_cell(F_loc, offs, t_vec)
+            hom, mgap, mlen, mang, _, _ = _homogenize_var_t_cell(F_loc, offs, t_vec)
         except np.linalg.LinAlgError:
             return 1e6
         if hom["E_x"] <= 0.0 or hom["E_y"] <= 0.0 or hom["G_xy"] <= 0.0:
             return 1e6
         ex_err = (hom["E_x"] / ref["E_x"] - 1.0) ** 2
+        ey_err = (hom["E_y"] / ref["E_y"] - 1.0) ** 2
         nu_err = (hom["nu_xy"] - ref["nu_xy"]) ** 2
         eta_err = hom["eta_xy_x"] ** 2
+        rho_err = (hom["rho"] / ref["rho"] - 1.0) ** 2
         pen = 0.0
         if mgap < min_gap_req:
             pen += 500.0 * (min_gap_req - mgap) ** 2
         if mlen < min_len_req:
             pen += 500.0 * (min_len_req - mlen) ** 2
-        return 14.0 * ex_err + 12.0 * nu_err + 25.0 * eta_err + pen
+        if mang < min_angle_req_deg:
+            pen += 50.0 * (min_angle_req_deg - mang) ** 2
+        return 14.0 * ex_err + 10.0 * ey_err + 10.0 * nu_err + 25.0 * eta_err + 6.0 * rho_err + pen
 
-    x0 = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.072, 0.080, 0.050], dtype=np.float64)
-    bounds = [(-0.45, 0.45)] * 6 + [(t_lo, t_hi)] * 3
-    opt = minimize(_loss, x0, method="Powell", bounds=bounds, options={"maxiter": 80, "ftol": 1e-6})
-    opt2 = minimize(_loss, opt.x, method="Nelder-Mead", options={"maxiter": 300, "xatol": 1e-4, "fatol": 1e-6})
-    best_x = opt2.x if opt2.fun < opt.fun else opt.x
+    # Three-start bounded L-BFGS-B search (zero-offset + partial pullback seeds)
+    th = math.radians(25.0)
+    h_c, l_c = 1.0, 0.65
+    dx_c, dy_c = l_c * math.cos(th), l_c * math.sin(th)
+    ref_n = np.array([[0.0, 0.0], [0.0, h_c], [dx_c, h_c - dy_c], [dx_c, dy_c]], dtype=np.float64)
+    def_n = (F_loc @ ref_n.T).T
+    d_back = (ref_n[1:] - def_n[1:]).ravel() * 0.5
+    x0_list = [
+        np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.065, 0.065, 0.055], dtype=np.float64),
+        np.concatenate([d_back, np.array([0.060, 0.070, 0.050], dtype=np.float64)]),
+        np.concatenate([d_back * 0.9, np.array([0.075, 0.085, 0.050], dtype=np.float64)]),
+    ]
+    bounds = [(-0.35, 0.35)] * 6 + [(t_lo, t_hi)] * 3
+    best_opt = None
+    for x0 in x0_list:
+        x0_c = np.array([float(np.clip(x0[k], bounds[k][0], bounds[k][1])) for k in range(9)], dtype=np.float64)
+        cand = minimize(_loss, x0_c, method="L-BFGS-B", bounds=bounds, options={"maxiter": 100})
+        if best_opt is None or cand.fun < best_opt.fun:
+            best_opt = cand
+    best_x = best_opt.x
+    best_x[:6] = np.clip(best_x[:6], -0.35, 0.35)
     best_x[6:] = np.clip(best_x[6:], t_lo, t_hi)
 
     offs, t_vec = _unpack(best_x)
-    hom, mgap, mlen = _homogenize_var_t_cell(F_loc, offs, t_vec)
+    hom, mgap, mlen, mang, comp_nodes, lat_vecs = _homogenize_var_t_cell(F_loc, offs, t_vec)
     res = PrecompensationResult(
         beltrami_mu=mu,
         shear_angle_deg=alpha_deg,
@@ -523,11 +629,16 @@ def precompensate_auxetic_cell(
         homogenized=hom,
         ref_homogenized=ref,
         e_x_recovery_pct=100.0 * hom["E_x"] / ref["E_x"],
+        e_y_recovery_pct=100.0 * hom["E_y"] / ref["E_y"],
+        rho_ratio=hom["rho"] / ref["rho"],
         strut_widths=t_vec,
         node_offsets=offs,
+        compensated_nodes=comp_nodes,
+        lattice_vectors=lat_vecs,
         min_gap=mgap,
         min_strut_len=mlen,
-        feasible=(mgap >= min_gap_req - 1e-4 and mlen >= min_len_req - 1e-4),
+        min_joint_angle_deg=mang,
+        feasible=(mgap >= min_gap_req - 1e-4 and mlen >= min_len_req - 1e-4 and mang >= min_angle_req_deg - 1e-2),
     )
     _PRECOMP_CACHE[cache_key] = res
     return res

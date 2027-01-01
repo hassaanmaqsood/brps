@@ -302,12 +302,14 @@ def triangulate_domain(
     domain: PolyDomain,
     *,
     h_max: float | None = None,
+    h_inner: float | None = None,
     medial_tree: MedialTree | None = None,
     smooth_iters: int = 5,
 ) -> TriMesh:
     """Build a quality intrinsic-Delaunay TriMesh over domain (with optional medial retract for h=0)."""
     if h_max is None:
         h_max = domain.diag / 28.0
+    h_hole = min(h_max, h_inner) if h_inner is not None else h_max
 
     # 1. Discretize outer boundary
     outer_pts = _subdivide_ring(domain.outer, h_max)
@@ -328,7 +330,7 @@ def triangulate_domain(
 
     if domain.num_holes > 0:
         for hole in domain.holes:
-            h_pts = _subdivide_ring(hole, h_max)
+            h_pts = _subdivide_ring(hole, h_hole)
             nh = len(h_pts)
             pts_list.append(h_pts)
             for i in range(nh):

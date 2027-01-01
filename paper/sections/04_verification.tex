@@ -1,24 +1,36 @@
-\section{Mathematical Verification and Numerical Analysis}
+\section{Numerical Verification}
 \label{sec:verification}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig2_convergence_and_walls.pdf}
-  \caption{Left: concentric annulus $O(h^{\metricConvRate})$ convergence for $N \in \{16,32,64,128\}$. Right: solve time versus P95/P5 bead-width ratio on the Eccentric Square Annulus.}
-  \label{fig:conv}
-\end{figure}
+We measure all runtimes on \metricCpuLabel{}. The benchmark flushes the sparse LU cache before each call and reports the median of three cold runs.
 
-\begin{figure}[t]
+\subsection{Convergence, Scaling, and Solver Comparison}
+On a concentric annulus ($r_1 = 0.3, r_2 = 1.0$), the exact harmonic field is $u_H(r) = \ln(r/r_2)/\ln(r_1/r_2)$. Across radial grids $N \in \{16, 32, 64, 128\}$, Box-Cox $q$-Log Dir-0 converges at rate $O(h^{\metricConvRate})$ and reaches $L_2 = \metricConvFinestLtwo$ at $N=128$ (Fig.~\ref{fig:convergence}a).
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/fig3_dumbbell_alcove.pdf}
-  \caption{Dumbbell Alcove test. Exact $v_E$ creates a local maximum inside the bulb. Oberman 16-direction AMLE guarantees $\metricDumbbellExtremaAMLE$ interior extrema.}
+  \includegraphics[width=\textwidth]{figures/fig3_dumbbell_alcove.pdf}
+  \caption{(a) Non-convex solid ($h=0$) L-bracket showing raw Voronoi spurs (gray) pruned by Q-MAT to a bent spine (red) and a zero-retraction spiral. (b) Dumbbell Alcove ($V=\metricDbVerts$) exact distance ratio $v_E$ showing an interior bulb maximum (circled). (c) Graph 16-direction AMLE removes all interior extrema.}
   \label{fig:dumbbell}
-\end{figure}
+\end{figure*}
 
-\input{tables/tab_solver_ablation.tex}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_multihole_atlas.pdf}
+  \caption{(a) Minimum collar normal flux $\min_{\Gamma_j}\partial_n u$ across three shielded plates. Unconstrained balancing turns negative on every plate, while the Collar Cone LP restores positive flux. (b) Three-patch Voronoi-Screened Atlas on the collinear 3-hole plate under one unified $v \in [0,1]$ scale.}
+  \label{fig:multihole}
+\end{figure*}
 
-All 30 tests in \texttt{make verify} pass. On the concentric annulus ($R_1=0.3, R_2=1.0$), Box-Cox $q$-Log achieves an $L_2$ convergence rate of $O(h^{\metricConvRate})$ for $N \in \{16, 32, 64, 128\}$. At $N=128$, the $L_2$ error is $\metricConvFinestLtwo$ (Fig.~\ref{fig:conv}, left).
+Figure~\ref{fig:convergence}(b) tracks asymptotic cold-run scaling for all five solvers up to $V = \metricScaleMaxV$ vertices ($F = 17{,}388$). At $V = \metricScaleMaxV$, Box-Cox $q$-Log finishes in $\metricScaleBoxCoxMs$\,ms. It runs $\metricScaleVsHeat$ faster than our two-wall Dirichlet Heat baseline ($\metricScaleHeatMs$\,ms, four linear solves across two factorizations) and $\metricScaleVsPHarm$ faster than $p=8$ harmonic continuation ($\metricScalePHarmMs$\,ms). At the same scale, graph AMLE requires $\metricScaleAmleSec$\,s and Godunov-Newton requires $\metricScaleGnSec$\,s.
 
-Table~\ref{tab:solver_ablation} lists the Stage~4 solver ablation results. At $\epsilon = 20D$, raw Dir-0 matches the theoretical $\metricDirZeroSat$ saturation error. Box-Cox $q$-Log recovers exact $u_H$ to $L_\infty = \metricBoxCoxLinf$ and runs $\metricSpeedupVsPHarmonic$ faster than $p=8$ harmonic continuation (Fig.~\ref{fig:conv}, right). Across the three linear screened-Poisson failure walls ($\epsilon < h/\sqrt{6}$, $\epsilon < h$, and $D/\epsilon > 709.78$), Godunov-Newton converges in $\metricGodunovItersFive$ iterations at $\epsilon/D = 10^{-5}$. At exact $\epsilon = 0$, it converges in $\metricGodunovItersZero$ iterations to residual $< 10^{-10}$ with zero spurious minima.
+Table~\ref{tab:solver_ablation} compares our Stage~4 solvers against five reference baselines across the Eccentric Annulus, non-convex Solid L-Bracket ($h=0$), and Dumbbell Alcove. Each baseline tests one distinct property. Laplace ($u_H$) gives the harmonic limit, while Exact $v_E$ via Euclidean Distance Transform (EDT) gives the Eikonal limit. Raw Dir-0 reproduces Eq.~\eqref{eq:dir0sat}, and two-wall Heat Method~\cite{crane2013heat} provides a fast linear geodesic baseline. Finally, $p$-Harmonic ($p=8$, solved via Iteratively Reweighted Least Squares, IRLS) provides a nonlinear continuum reference. To evaluate extrusion spacing uniformity, we compute local strip width $w = 1/\|\nabla v\|$, its coefficient of variation (CV), and its 95th-to-5th percentile ratio (P95/P5).
 
-On \texttt{dumbbell\_alcove} (Fig.~\ref{fig:dumbbell}), exact Euclidean $v_E$ violates the maximum principle inside the wider bulb. Oberman 16-direction AMLE, H3 Weighted Elliptic, and H5 Exact-DMP each produce $\metricDumbbellExtremaAMLE$ interior extrema.
+Raw Dir-0 stalls at $\|v - u_H\|_\infty = \metricDirZeroSat$ at $\epsilon = 20D$, confirming Eq.~\eqref{eq:dir0sat}. Box-Cox removes this bias and matches $u_H$ within $\metricBoxCoxLinf$ (and $\metricLbBoxCoxLinf$ on the L-bracket). At $\epsilon = 10^{-5}D$ ($D/\epsilon = 10^5 \gg 709.78$), Godunov-Newton crosses the \texttt{float64} underflow wall in $\metricGodunovItersFive$ steps. The $p=8$ baseline requires $\metricPHarmonicIters$ IRLS iterations on the Eccentric Annulus.
+
+Table~\ref{tab:solver_ablation} also clarifies the trade-off between Godunov-Newton and two-wall Heat Method~\cite{crane2013heat}. On the Eccentric Annulus and Dumbbell Alcove, Godunov-Newton at $\epsilon = 0$ matches exact $v_E$ within $\metricGodunovEccVeErr$ and $\metricGodunovDbVeErr$ in $\metricGodunovItersZero$ and $1$ Newton steps. Heat Method runs faster ($\metricHeatEccMs$\,ms), yet it suffers $4.5\times$-$4.8\times$ larger distance error ($\metricHeatEccVeErr$ and $\metricHeatDbVeErr$). It also smears out the alcove maximum and offers no continuous $\epsilon$ dial to exact $u_H$.
+
+We also audit two coupling assumptions directly. Switching opposite-wall boundary conditions at $\epsilon^* = \max(2h, D/250)$ causes an $L_\infty$ jump. This jump equals $\metricSwitchEccJump$ on the Eccentric Annulus ($\epsilon^*=\metricSwitchEccEps$) and $\metricSwitchDbJump$ on the Dumbbell Alcove ($\epsilon^*=\metricSwitchDbEps$). For the uncoupled pair $(u_{\text{harm}}, v_\epsilon)$, $\det J_\Phi > 0$ holds on $\metricJacLbPosPct$ of L-bracket triangles at every $\epsilon$. It also holds on $\metricJacDbZeroEightPosPct$ of Dumbbell Alcove triangles at $\epsilon = 0.08D$. At $\epsilon = 0$ on the Dumbbell Alcove, the bulb maximum flips $\nabla v_E$ locally ($\det J_\Phi > 0$ drops to $\metricJacDbZeroPosPct$, minimum angle $\metricJacDbZeroMinAng$).
+
+\subsection{Non-Convex Retraction and Dumbbell Alcove Limits}
+Figure~\ref{fig:dumbbell}(a) demonstrates Stage~2 retraction on a non-convex solid ($h=0$) $30\times 30$\,mm filleted L-bracket. Q-MAT prunes raw Voronoi corner spurs (gray) to a bent L-spine (red). Inflating its double cover maps a continuous spiral with zero self-intersections, $\metricJacLbPosPct$ positive Jacobians, and $\metricLbGnRatio\times$ P95/P5 width ratio at $\epsilon = 0$.
+
+Figure~\ref{fig:dumbbell}(b-c) explains why BRPS separates distance solvers from strict zero-extrema solvers. In the Dumbbell Alcove ($V=\metricDbVerts$), bulb interior points sit farther from $\Gamma_0$ than neck points. Exact $v_E$ and Godunov-Newton at $\epsilon = 0$ both capture this physical maximum (\metricDumbbellExtremaVE{} extremum in Table~\ref{tab:solver_ablation}). Graph 16-direction AMLE reduces interior extrema to \metricDumbbellExtremaAMLE{} at a runtime of $\metricAmleDbMs$\,ms.

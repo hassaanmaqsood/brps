@@ -48,6 +48,11 @@ class _FactorCache:
 _FACTOR_CACHE = _FactorCache()
 
 
+def clear_factor_cache() -> None:
+    """Flush cached sparse LU factorizations for fair cold-start timing benchmarks."""
+    _FACTOR_CACHE._store.clear()
+
+
 def mean_edge_length(mesh: TriMesh) -> float:
     """Compute characteristic mesh spacing h (mean triangle edge length)."""
     f = mesh.faces
@@ -606,9 +611,14 @@ def _build_oberman_16dir_stencil(mesh: TriMesh) -> list[list[tuple[int, float]]]
         ring1[b].update((a, c))
         ring1[c].update((a, b))
 
-    # Pre-extract constrained boundary/slit segments for midpoint/segment visibility check
+    # Pre-extract constrained boundary/slit segments with AABBs for fast visibility checks
     c_segs = np.array([[verts[a], verts[b]] for a, b in mesh.constrained_edges], dtype=np.float64)
     has_c = len(c_segs) > 0
+    if has_c:
+        cx0 = np.minimum(c_segs[:, 0, 0], c_segs[:, 1, 0])
+        cx1 = np.maximum(c_segs[:, 0, 0], c_segs[:, 1, 0])
+        cy0 = np.minimum(c_segs[:, 0, 1], c_segs[:, 1, 1])
+        cy1 = np.maximum(c_segs[:, 0, 1], c_segs[:, 1, 1])
 
     stencils: list[list[tuple[int, float]]] = [[] for _ in range(n)]
     for i in range(n):
@@ -631,8 +641,12 @@ def _build_oberman_16dir_stencil(mesh: TriMesh) -> list[list[tuple[int, float]]]
                 continue
             # For 2-ring ("knight-move") neighbors, verify segment does not bridge across concave walls/slits
             if j not in ring1[i] and has_c:
+                px0, px1 = (pi[0], pj[0]) if pi[0] < pj[0] else (pj[0], pi[0])
+                py0, py1 = (pi[1], pj[1]) if pi[1] < pj[1] else (pj[1], pi[1])
+                near_idx = np.nonzero((cx1 >= px0) & (cx0 <= px1) & (cy1 >= py0) & (cy0 <= py1))[0]
                 blocked = False
-                for s in c_segs:
+                for si in near_idx:
+                    s = c_segs[si]
                     if segments_strictly_intersect(pi, pj, s[0], s[1]):
                         blocked = True
                         break
@@ -663,61 +677,52 @@ def solve_amle_oberman(mesh: TriMesh, *, max_iters: int = 30, tol: float = 1e-8)
         return u, {"iters": 0, "residual": 0.0}
 
     stencils = _build_oberman_16dir_stencil(mesh)
+    # Vectorize stencil storage for fast per-iteration slope evaluation
+    max_deg = max((len(stencils[i]) for i in free), default=1)
+    nf = len(free)
+    nb_idx = np.zeros((nf, max_deg), dtype=np.int64)
+    nb_inv_l = np.zeros((nf, max_deg), dtype=np.float64)
+    for fi_pos, i in enumerate(free):
+        for k, (j, lij) in enumerate(stencils[i]):
+            nb_idx[fi_pos, k] = j
+            nb_inv_l[fi_pos, k] = 1.0 / max(lij, 1e-12)
+
     res_inf = float("inf")
     it_done = 0
 
     for it in range(1, max_iters + 1):
-        rows: list[int] = []
-        cols: list[int] = []
-        vals: list[float] = []
-        rhs = np.zeros(n, dtype=np.float64)
-        max_r = 0.0
+        # Vectorized slope evaluation: slopes[row, k] = (u[nb_idx] - u[free]) / L
+        slopes = (u[nb_idx] - u[free, None]) * nb_inv_l
+        # Mask unused padding slots (nb_inv_l == 0) out of argmax/argmin
+        valid = nb_inv_l > 0.0
+        pos_s = np.where(valid, slopes, -np.inf)
+        neg_s = np.where(valid, slopes, np.inf)
+        kp = np.argmax(pos_s, axis=1)
+        kn = np.argmin(neg_s, axis=1)
+        ar = np.arange(nf)
+        best_pos = pos_s[ar, kp]
+        best_neg = neg_s[ar, kn]
+        jp_arr = nb_idx[ar, kp]
+        jn_arr = nb_idx[ar, kn]
+        inv_p_arr = nb_inv_l[ar, kp]
+        inv_n_arr = nb_inv_l[ar, kn]
 
-        for i in free:
-            ui = u[i]
-            best_pos = -float("inf")
-            best_neg = float("inf")
-            jp, lp = -1, 1.0
-            jn, ln = -1, 1.0
-            for j, lij in stencils[i]:
-                slope = (u[j] - ui) / lij
-                if slope > best_pos:
-                    best_pos = slope
-                    jp, lp = j, lij
-                if slope < best_neg:
-                    best_neg = slope
-                    jn, ln = j, lij
-
-            # Residual: 0.5 * (best_pos + best_neg) = 0
-            r_i = 0.5 * (best_pos + best_neg)
-            if abs(r_i) > max_r:
-                max_r = abs(r_i)
-
-            # Exact semi-smooth Newton linear equation: (1/lp + 1/ln) u_i - (1/lp) u_jp - (1/ln) u_jn = 0
-            inv_p = 1.0 / lp
-            inv_n = 1.0 / ln
-            rows.append(i)
-            cols.append(i)
-            vals.append(inv_p + inv_n)
-            if fixed[jp]:
-                rhs[i] += inv_p * u[jp]
-            else:
-                rows.append(i)
-                cols.append(jp)
-                vals.append(-inv_p)
-            if fixed[jn]:
-                rhs[i] += inv_n * u[jn]
-            else:
-                rows.append(i)
-                cols.append(jn)
-                vals.append(-inv_n)
-
-        res_inf = max_r
+        res_inf = float(np.max(np.abs(0.5 * (best_pos + best_neg))))
         it_done = it
         if res_inf < tol:
             break
 
-        # Solve M-matrix linear system on free nodes
+        # Build sparse semi-smooth Newton M-matrix system
+        fix_p = fixed[jp_arr]
+        fix_n = fixed[jn_arr]
+        rhs = np.zeros(n, dtype=np.float64)
+        np.add.at(rhs, free[fix_p], inv_p_arr[fix_p] * u[jp_arr[fix_p]])
+        np.add.at(rhs, free[fix_n], inv_n_arr[fix_n] * u[jn_arr[fix_n]])
+
+        rows = np.concatenate([free, free[~fix_p], free[~fix_n]])
+        cols = np.concatenate([free, jp_arr[~fix_p], jn_arr[~fix_n]])
+        vals = np.concatenate([inv_p_arr + inv_n_arr, -inv_p_arr[~fix_p], -inv_n_arr[~fix_n]])
+
         A = csc_matrix((vals, (rows, cols)), shape=(n, n))
         u_next = u.copy()
         u_next[free] = spsolve(A[free, :][:, free], rhs[free])
@@ -733,11 +738,18 @@ def solve_amle_oberman(mesh: TriMesh, *, max_iters: int = 30, tol: float = 1e-8)
 
 # --- Legacy & Ablation Solvers (preserved for v1.0 compatibility) ---
 
-def solve_p_harmonic(mesh: TriMesh, p: float = 4.0, max_iters: int = 25, tol: float = 1e-5) -> np.ndarray:
+def solve_p_harmonic(
+    mesh: TriMesh,
+    p: float = 4.0,
+    max_iters: int = 25,
+    tol: float = 1e-5,
+    *,
+    return_iters: bool = False,
+) -> np.ndarray | tuple[np.ndarray, int]:
     """Damped continuation IRLS solver for the p-harmonic equation div(|grad v|^(p-2) grad v) = 0."""
     v = solve_laplace(mesh)
     if p <= 2.0 + 1e-9:
-        return v
+        return (v, 0) if return_iters else v
 
     n = len(mesh.vertices)
     f = mesh.faces
@@ -753,7 +765,7 @@ def solve_p_harmonic(mesh: TriMesh, p: float = 4.0, max_iters: int = 25, tol: fl
     fixed[mesh.inner_nodes] = True
     free = np.nonzero(~fixed)[0]
     if len(free) == 0:
-        return v
+        return (v, 0) if return_iters else v
 
     stages: list[float] = []
     cur_p = 4.0
@@ -765,9 +777,11 @@ def solve_p_harmonic(mesh: TriMesh, p: float = 4.0, max_iters: int = 25, tol: fl
     i_idx = np.concatenate([f[:, 1], f[:, 2], f[:, 2], f[:, 0], f[:, 0], f[:, 1]])
     j_idx = np.concatenate([f[:, 2], f[:, 1], f[:, 0], f[:, 2], f[:, 1], f[:, 0]])
 
+    total_iters = 0
     for stage_p in stages:
         omega = min(0.8, 1.5 / max(stage_p - 1.0, 1.0))
         for _ in range(max_iters):
+            total_iters += 1
             dv1 = v[f[:, 1]] - v[f[:, 0]]
             dv2 = v[f[:, 2]] - v[f[:, 0]]
             gx = (dv1 * (-e1[:, 1]) - dv2 * e2[:, 1]) / area2
@@ -790,21 +804,19 @@ def solve_p_harmonic(mesh: TriMesh, p: float = 4.0, max_iters: int = 25, tol: fl
             v = v_next
             if diff < tol:
                 break
-    return np.clip(v, 0.0, 1.0)
+    out = np.clip(v, 0.0, 1.0)
+    return (out, total_iters) if return_iters else out
 
 
-def solve_heat_method(mesh: TriMesh, t_factor: float = 1.0) -> np.ndarray:
-    """Crane (2013) Heat Method geodesic distance from Gamma_0, normalized to [0, 1]."""
+def _heat_distance_from_source(mesh: TriMesh, source_nodes: np.ndarray, L: csc_matrix, M_L: csc_matrix, t: float) -> np.ndarray:
+    """Single-wall Crane (2013) Heat Method geodesic distance from source_nodes (with d|_source = 0)."""
     n = len(mesh.vertices)
-    L, M = mesh.cotangent_laplacian()
     f = mesh.faces
     p0, p1, p2 = mesh.vertices[f[:, 0]], mesh.vertices[f[:, 1]], mesh.vertices[f[:, 2]]
-    h_mean = float(np.mean(np.linalg.norm(p1 - p0, axis=1)))
-    t = t_factor * h_mean * h_mean
 
     rhs_h = np.zeros(n, dtype=np.float64)
-    rhs_h[mesh.outer_nodes] = 1.0
-    u_t = spsolve((M + t * L).tocsc(), rhs_h)
+    rhs_h[source_nodes] = 1.0
+    u_t = spsolve((M_L + t * L).tocsc(), rhs_h)
 
     e1 = p1 - p0
     e2 = p2 - p0
@@ -814,8 +826,11 @@ def solve_heat_method(mesh: TriMesh, t_factor: float = 1.0) -> np.ndarray:
     gx = (du1 * e2[:, 1] - du2 * e1[:, 1]) / area2
     gy = (-du1 * e2[:, 0] + du2 * e1[:, 0]) / area2
     gnorm = np.maximum(np.sqrt(gx * gx + gy * gy), 1e-18)
+    # X points away from the hot source in the direction of increasing geodesic distance
     Xx, Xy = -gx / gnorm, -gy / gnorm
 
+    # Integrated weak divergence: b_i = sum_T Area(T) * (X_T . grad phi_i)
+    # Since Area(T) * grad phi_i = 0.5 * rot90(p_b - p_a), L phi = +b yields phi increasing along X.
     b = np.zeros(n, dtype=np.float64)
     for local_i, (a_col, b_col) in enumerate(((1, 2), (2, 0), (0, 1))):
         edge = mesh.vertices[f[:, b_col]] - mesh.vertices[f[:, a_col]]
@@ -824,25 +839,45 @@ def solve_heat_method(mesh: TriMesh, t_factor: float = 1.0) -> np.ndarray:
         np.add.at(b, f[:, local_i], 0.5 * (Xx * nx_e + Xy * ny_e))
 
     mask = np.ones(n, dtype=bool)
-    mask[mesh.outer_nodes] = False
+    mask[source_nodes] = False
     free = np.nonzero(mask)[0]
     phi = np.zeros(n, dtype=np.float64)
     if len(free) > 0:
-        phi[free] = spsolve(L[free, :][:, free], -b[free])
-    phi -= np.min(phi)
-    max_phi = float(np.max(phi))
-    if max_phi > 1e-12:
-        phi /= max_phi
-    return np.clip(phi, 0.0, 1.0)
+        phi[free] = spsolve(L[free, :][:, free], b[free])
+    phi[source_nodes] = 0.0
+    return np.maximum(phi, 0.0)
+
+
+def solve_heat_method(mesh: TriMesh, t_factor: float = 1.0) -> np.ndarray:
+    """Two-wall Crane (2013) Heat Method morph v = d_0 / (d_0 + d_1) with v|_outer=0, v|_inner=1."""
+    L, M_L = _assemble_lumped_m_matrix(mesh)
+    f = mesh.faces
+    p0, p1 = mesh.vertices[f[:, 0]], mesh.vertices[f[:, 1]]
+    h_mean = float(np.mean(np.linalg.norm(p1 - p0, axis=1)))
+    t = t_factor * h_mean * h_mean
+
+    d0 = _heat_distance_from_source(mesh, mesh.outer_nodes, L, M_L, t)
+    d1 = _heat_distance_from_source(mesh, mesh.inner_nodes, L, M_L, t)
+    denom = d0 + d1
+    v = np.where(denom > 1e-18, d0 / denom, 0.0)
+    v[mesh.outer_nodes] = 0.0
+    v[mesh.inner_nodes] = 1.0
+    return np.clip(v, 0.0, 1.0)
 
 
 def compute_harmonic_conjugate(
     mesh: TriMesh, v: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[int]]:
-    """Compute periodic tangential coordinate u in [0, 1] via discrete Hodge star (*dv) on branch-cut mesh."""
+    """Compute exact unit-period harmonic 1-form coordinate u in [0, 1) across the branch cut.
+
+    Minimizes 0.5 * int ||grad u||^2 dA subject to exact jump u^+ - u^- = 1 across cut_path
+    and natural Neumann walls on Gamma_0, Gamma_1 (L u = b_jump, u[pin] = 0).
+    """
     cut_V, cut_F, orig_map, cut_path = cut_annular_mesh(mesh)
     v_cut = v[orig_map]
+    n_orig = len(mesh.vertices)
     n_cut = len(cut_V)
+    is_plus = np.arange(n_cut) >= n_orig
 
     p0 = cut_V[cut_F[:, 0]]
     p1 = cut_V[cut_F[:, 1]]
@@ -856,44 +891,44 @@ def compute_harmonic_conjugate(
     cot1 = 0.5 * np.sum((-e2) * e0, axis=1) / area2
     cot2 = 0.5 * np.sum((-e0) * e1, axis=1) / area2
 
-    i_idx = np.concatenate([cut_F[:, 1], cut_F[:, 2], cut_F[:, 2], cut_F[:, 0], cut_F[:, 0], cut_F[:, 1]])
-    j_idx = np.concatenate([cut_F[:, 2], cut_F[:, 1], cut_F[:, 0], cut_F[:, 2], cut_F[:, 1], cut_F[:, 0]])
-    vals = np.concatenate([cot0, cot0, cot1, cot1, cot2, cot2])
-    W = csc_matrix((vals, (i_idx, j_idx)), shape=(n_cut, n_cut))
-    L_cut = diags(np.asarray(W.sum(axis=1)).ravel(), format="csc") - W
+    edges_a = np.concatenate([cut_F[:, 1], cut_F[:, 2], cut_F[:, 0]])
+    edges_b = np.concatenate([cut_F[:, 2], cut_F[:, 0], cut_F[:, 1]])
+    w_e = np.concatenate([cot0, cot1, cot2])
 
-    dv1 = v_cut[cut_F[:, 1]] - v_cut[cut_F[:, 0]]
-    dv2 = v_cut[cut_F[:, 2]] - v_cut[cut_F[:, 0]]
-    gx = (dv1 * (-e1[:, 1]) - dv2 * e2[:, 1]) / area2
-    gy = (-dv1 * (-e1[:, 0]) + dv2 * e2[:, 0]) / area2
-    Jx = gy
-    Jy = -gx
+    oa = orig_map[edges_a]
+    ob = orig_map[edges_b]
+    s_ab = is_plus[edges_b].astype(np.float64) - is_plus[edges_a].astype(np.float64)
 
-    rhs = np.zeros(n_cut, dtype=np.float64)
-    for local_i, (a_col, b_col) in enumerate(((1, 2), (2, 0), (0, 1))):
-        edge = cut_V[cut_F[:, b_col]] - cut_V[cut_F[:, a_col]]
-        nx_e = -edge[:, 1]
-        ny_e = edge[:, 0]
-        np.add.at(rhs, cut_F[:, local_i], 0.5 * (Jx * nx_e + Jy * ny_e))
+    rows = np.concatenate([oa, ob])
+    cols = np.concatenate([ob, oa])
+    vals = np.concatenate([w_e, w_e])
+    W = csc_matrix((vals, (rows, cols)), shape=(n_orig, n_orig))
+    L_orig = diags(np.asarray(W.sum(axis=1)).ravel(), format="csc") - W
 
-    active = np.unique(cut_F)
+    rhs = np.zeros(n_orig, dtype=np.float64)
+    np.add.at(rhs, oa, w_e * s_ab)
+    np.add.at(rhs, ob, -w_e * s_ab)
+
+    active = np.unique(orig_map[cut_F])
     pin = int(active[0])
     free = active[active != pin]
-    u_cut = np.zeros(n_cut, dtype=np.float64)
+    u_orig = np.zeros(n_orig, dtype=np.float64)
     if len(free) > 0:
-        u_cut[free] = spsolve(L_cut[free, :][:, free], rhs[free])
+        u_orig[free] = spsolve(L_orig[free, :][:, free], rhs[free])
 
-    n_orig = len(mesh.vertices)
-    active_set = set(int(x) for x in active)
-    jumps = np.array(
-        [u_cut[n_orig + k] - u_cut[orig_v] for k, orig_v in enumerate(cut_path) if (n_orig + k) in active_set],
-        dtype=np.float64,
-    )
-    period = abs(float(np.median(jumps))) if len(jumps) > 0 else 0.0
-    if period < 1e-12:
-        period = float(np.max(u_cut[active]) - np.min(u_cut[active]))
-    if period > 1e-12:
-        u_cut = (u_cut - float(np.min(u_cut[active]))) / period
+    u_cut = u_orig[orig_map] + is_plus.astype(np.float64)
+    active_cut = np.unique(cut_F)
+    if len(active_cut) > 0:
+        u_cut = u_cut - float(np.min(u_cut[active_cut]))
+
+    # Ensure positive orientation: det([du, dv]) > 0 on majority of triangles
+    du1 = u_cut[cut_F[:, 1]] - u_cut[cut_F[:, 0]]
+    du2 = u_cut[cut_F[:, 2]] - u_cut[cut_F[:, 0]]
+    dv1 = v_cut[cut_F[:, 1]] - v_cut[cut_F[:, 0]]
+    dv2 = v_cut[cut_F[:, 2]] - v_cut[cut_F[:, 0]]
+    det_uv = du1 * dv2 - du2 * dv1
+    if float(np.median(det_uv)) < 0.0:
+        u_cut = float(np.max(u_cut[active_cut])) - u_cut
 
     return cut_V, cut_F, u_cut, v_cut, orig_map, cut_path
 

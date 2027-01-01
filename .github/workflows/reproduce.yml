@@ -1,4 +1,4 @@
-name: BRPS v1.1 Reproducibility & Studio Deploy
+name: BRPS v0.1 Reproducibility & Studio Deploy
 
 on:
   push:
@@ -44,6 +44,7 @@ jobs:
             libxinerama1 \
             texlive-latex-base \
             texlive-latex-extra \
+            texlive-publishers \
             texlive-fonts-recommended \
             texlive-science \
             texlive-bibtex-extra \
@@ -59,7 +60,7 @@ jobs:
       - name: Upload Paper PDF, Benchmark CSVs, and Figures
         uses: actions/upload-artifact@v4
         with:
-          name: brps-v1.1-reproducibility-bundle
+          name: brps-v0.1-reproducibility-bundle
           path: |
             paper/main.pdf
             benchmarks/results/SUMMARY.md

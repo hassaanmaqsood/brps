@@ -1,14 +1,12 @@
-\section{Reproducibility and Open-Source Availability}
+\section{Reproducibility and Software Availability}
 \label{sec:reproducibility}
 
-All source code (\texttt{core/}, \texttt{backends/}, \texttt{benchmarks/}, and \texttt{studio/}) uses the MIT License. All benchmark geometries (\texttt{datasets/}) and generated figures use the CC-BY-4.0 license. The files \texttt{pyproject.toml} and \texttt{uv.lock} pin exact dependency versions.
-
-Run \texttt{make all} to reproduce every result in this paper:
+The BRPS Python package, test suite, benchmark scripts, and browser studio are open source at \url{https://github.com/hassaanmaqsood/brps}. Code uses the MIT license, while datasets and figures use CC-BY-4.0. We pin all Python and Gmsh packages in \texttt{pyproject.toml} and \texttt{uv.lock}. Running \texttt{make all} executes four steps in order:
 \begin{enumerate}
-  \item \texttt{make verify} runs all 30 verification and adversarial tests.
-  \item \texttt{make reproduce} builds the datasets, STLs, and benchmark CSV files.
-  \item \texttt{make figures} builds every LaTeX table, metric macro, and vector PDF figure.
-  \item \texttt{make paper} compiles this manuscript with \LaTeX{} intermediates stored in \texttt{tmp/}.
+  \item \texttt{make verify}: Runs 32 \texttt{pytest} tests covering convergence, maximum principles, saddles, $h=0$ retraction, multi-hole LP, VAR-T, 2.5D speedup, and airfoil Jacobians.
+  \item \texttt{make reproduce}: Builds JSON presets, binary STL models, CSV benchmark logs, and \texttt{SUMMARY.md}.
+  \item \texttt{make figures}: Generates all LaTeX tables, metric macros, and 1:1 vector PDF figures from the CSV logs.
+  \item \texttt{make paper}: Compiles \texttt{paper/main.pdf} via \texttt{latexmk} and stores build logs in \texttt{tmp/latex/}.
 \end{enumerate}
 
-The GitHub Actions workflow \texttt{.github/workflows/reproduce.yml} runs this pipeline on \texttt{ubuntu-24.04} with \texttt{uv}, \texttt{gmsh}, \texttt{prusa-slicer}, and minimal \TeX{}Live. It uploads \texttt{paper/main.pdf}, CSV files, and figures as downloadable artifacts. It also deploys \texttt{studio/index.html} to GitHub Pages. Release \texttt{v1.1.0-paper} includes \texttt{CITATION.cff} and \texttt{.zenodo.json} for Zenodo DOI archiving (placeholder: \texttt{10.5281/zenodo.XXXXXXX}).
+A GitHub Actions job (\texttt{.github/}\allowbreak\texttt{workflows/}\allowbreak\texttt{reproduce.yml}) runs all four commands on Ubuntu 24.04 and installs PrusaSlicer CLI for live Arachne runs. Verified G-code baselines also live in \texttt{datasets/baselines/}. The workflow also deploys the HTML5 Canvas studio to GitHub Pages for interactive inspection of $\epsilon$, solver modes, Beltrami shear, and width ratios.

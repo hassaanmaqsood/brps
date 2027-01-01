@@ -1,17 +1,21 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Structured O-grid quality comparison against Gmsh \texttt{BoundaryLayer} on NACA 0012 and a 3-cylinder tube bank.}
+\footnotesize
+\caption{Pure-quad BRPS O-grid quality versus hybrid quad-triangle (q/t) Gmsh \texttt{BoundaryLayer}, reporting minimum and mean Scaled Jacobian (SJ), maximum equiangular skewness (Max Skew), and $Q_1$/$P_1$ finite-element Laplace energy ($E_{\text{FEM}}$). Exact concentric energy is $\metricOgridCaExactEnergy{}$. $^\dagger$Omitted because Voronoi patches impose Dirichlet cut walls inside the domain.}
 \label{tab:ogrid}
-\setlength{\tabcolsep}{3.5pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llrrrr}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{llrrrrr}
 \toprule
-Domain & Tool & Quads & Min SJ & Mean SJ & Max Skew \\
+Domain & Tool & Elements & Min SJ & Mean SJ & Max Skew & $E_{\text{FEM}}$ \\
 \midrule
-naca0012\_airfoil & BRPS v1.1 O-Grid & 672 & -0.4851 & 0.9369 & 1.0 \\
-naca0012\_airfoil & Gmsh BoundaryLayer & 624 & 0.1097 & 0.9898 & 0.93 \\
-tube\_bank\_3cyl & Gmsh BoundaryLayer & 1080 & 0.9978 & 0.9978 & 0.0419 \\
-tube\_bank\_3cyl & BRPS v1.1 Voronoi-Atlas O-Grid & 768 & 0.0 & 0.9715 & 1.0 \\
+Concentric Annulus & BRPS O-Grid & 576 quads & 0.9918 & 0.9977 & 0.081 & 5.2301 \\
+Concentric Annulus & Gmsh BoundaryLayer & 512q + 1562t & 0.9988 & 0.9988 & 0.031 & 5.2230 \\
+\midrule
+NACA 0012 Airfoil & BRPS O-Grid & 672 quads & 0.1405 & 0.9528 & 0.910 & 3.1290 \\
+NACA 0012 Airfoil & Gmsh BoundaryLayer & 624q + 3592t & 0.1097 & 0.9898 & 0.930 & 3.1210 \\
+\midrule
+3-Cyl. Tube Bank & Gmsh BoundaryLayer & 1080q + 536t & 0.9978 & 0.9978 & 0.042 & 8.7381 \\
+3-Cyl. Tube Bank & BRPS Voronoi-Atlas O-Grid & 768 quads & 0.4344 & 0.9106 & 0.714 & -$^\dagger$ \\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\end{table*}

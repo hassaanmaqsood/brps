@@ -1,22 +1,25 @@
 \section{Introduction}
 \label{sec:intro}
 
-Many engineering tasks need boundary-conforming coordinates on planar domains. Examples include additive manufacturing (AM) contour toolpaths, architected metamaterials, structured CFD O-grids, and Wave Function Collapse (WFC) tilings. Current tools solve each task with a separate engine and a fixed metric. Adaptive FDM slicers use Euclidean distance fields~\cite{kuipers2020arachne,hornus2020variable}. Conformal microstructure mappers use angle-preserving harmonic coordinates~\cite{quadfoam2020}. CFD meshers use manual multi-block interpolation or boundary-layer extrusion~\cite{gordon1973tfi,geuzaine2009gmsh}.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_pipeline.pdf}
+  \caption{BRPS pipeline on an eccentric bracket ($30\times 30$\,mm outer square with an offset hole). (a) Cleaned polygon with outer wall $\Gamma_0$, hole wall $\Gamma_1$, and seam cut (red dashed). (b) Scalar field $v$ ($0$ on $\Gamma_0$, $1$ on $\Gamma_1$) and periodic 1-form $u$ contours (orthogonal to $v$ as $\epsilon \to \infty$). (c) Unit square $[0,1]^2$ with a linear spiral ramp. (d) Mapped single-stroke spiral with zero retractions and zero self-intersections.}
+  \label{fig:pipeline}
+\end{figure*}
 
-\textbf{Boundary-to-Retract Pullback Synthesis (BRPS)} unites these tasks in one six-stage pipeline. It separates four layers:
-\begin{itemize}
-  \item \emph{Topology:} retract a polygon $\Omega$ to a zero-area medial spine or multi-hole atlas.
-  \item \emph{Metric geometry:} compute a continuous harmonic-to-Eikonal map $\Phi_\epsilon : [0,1]^2 \to \Omega$.
-  \item \emph{Physical limits:} apply Jacobian clamping, hysteresis branching, and Beltrami distortion gates.
-  \item \emph{Canonical synthesis:} run pluggable pattern operators on $[0,1]^2$.
-\end{itemize}
+Many mechanical design tasks share one geometric problem. Slicing a 3D-printed bracket, designing periodic lattice cells, and meshing an airfoil all need boundary-aligned 2D coordinates. Mapping a physical part to a unit square $[0,1]^2$ simplifies each task. A spiral toolpath becomes one slanted line in $[0,1]^2$. A structured quad O-grid becomes a regular grid in $[0,1]^2$. A periodic metamaterial becomes a repeated array of unit cells in $[0,1]^2$.
 
-BRPS v1.1 addresses the failure modes found in our mathematical audit of linear screened-Poisson morphing. This paper makes four contributions:
+Two physical goals pull this map in opposite directions. Additive toolpaths prefer \emph{equal-spacing} (Eikonal) coordinates so extruded beads keep constant width. Lattice cells and boundary-layer O-grids prefer \emph{angle-preserving} (harmonic) coordinates so cells resist shear and wall quads stay orthogonal. Current tools hard-code one metric. Slicers use Euclidean distance fields only. Mesh generators extrude boundary normals without a continuous dial between spacing and angle quality.
+
+\textbf{Boundary-to-Retract Pullback Synthesis (BRPS)} decouples this workflow into six stages (Fig.~\ref{fig:pipeline}). BRPS unwraps the part once with a continuous scale $\epsilon \in [0, \infty)$. Varying $\epsilon$ shifts the map smoothly from Eikonal distance ($\epsilon = 0$) to harmonic coordinates ($\epsilon \to \infty$).
+
+This paper makes four contributions:
 \begin{enumerate}
-  \item \textbf{Two-Regime Hybrid Solver.} Raw Dirichlet-0 Hopf-Cole morphing saturates at a $\metricDirZeroSat$ error plateau as $\epsilon \to \infty$. Linear screened-Poisson also fails at small $\epsilon$ because of M-matrix, grid-damping, and \texttt{float64} underflow walls. Regime~A uses Box-Cox $q$-Log Dir-0 for $\epsilon \ge \max(2h, D/250)$. Regime~B uses FSM-warm-started Godunov-Newton down to $\epsilon = 0$. The solver recovers $u_H$ within $L_\infty = \metricBoxCoxLinf$ at $\epsilon = 20D$ and converges in $\metricGodunovItersZero$ iterations at $\epsilon = 0$. It reaches $O(h^{\metricConvRate})$ convergence and runs $\metricSpeedupVsPHarmonic$ faster than $p=8$ harmonic continuation.
-  \item \textbf{Strict-DMP Mode and Multi-Hole Atlases.} On non-convex dumbbell alcoves, the exact distance ratio $v_E$ creates an interior local maximum inside the bulb. An automatic extremum check detects this error and switches to an Oberman 16-direction $\Delta_\infty u = 0$ solver with $\metricDumbbellExtremaAMLE$ interior extrema. For $h \ge 2$ holes, Monotone-Collar Cone LP keeps $\min \partial_n u = \metricMHConMinDn > 0$. The Voronoi-Screened Atlas removes interior patch saddles ($\metricMHVorSaddles$ saddles, $100\%$ collar span).
-  \item \textbf{Fabrication Limits and 2.5D Acceleration.} Hysteresis T-branching reaches $\metricFinTBPrintable$ printability and $\metricFinTBVoid$ void on a 10:1 tapering fin. A fixed track count $M$ reaches only $\metricFinFixedPrintable$. For 2.5D stacks, morphed-mesh reuse and lagged-LU PCG accelerate 20 lofted layers by $\metricStackSpeedup$ ($\metricStackPcgIters$ mean PCG iterations).
-  \item \textbf{Polar-Frame VAR-T Precompensation.} VAR-T adjusts internal re-entrant nodes and strut widths under hard clearance limits. At shear angle $\alpha = 60^\circ$ ($|\mu|=0.268$), it restores $E_x = \metricVarTSixtyEx$, $\nu_{xy} = \metricVarTSixtyNu$, and $|\eta_{xy,x}| = \metricVarTSixtyEta$. Passive pullback retains only $\metricPassiveSixtyEx$ stiffness. Below $\alpha = 55^\circ$, a policy gate emits a clearance warning.
+  \item \textbf{Six-Stage Pipeline.} We define every stage from polygon cleanup and non-branching $h=0$ medial retraction to periodic $[0,1]^2$ coordinates. An exact unit-jump harmonic 1-form computes the loop coordinate.
+  \item \textbf{Two-Regime Hybrid Solver.} We pair Box-Cox $q$-Log Dirichlet-0 scaling at large $\epsilon$ with monotone Godunov-Newton steps down to $\epsilon = 0$. At $V=\metricScaleMaxV$ vertices, Box-Cox runs $\metricScaleVsHeat$ faster than two-wall Heat Method and $\metricScaleVsPHarm$ faster than $p=8$ harmonic continuation.
+  \item \textbf{Multi-Hole and Shear Guards.} On multi-hole plates, our Monotone-Collar Cone linear program (LP) restores positive collar flux. Our Voronoi-Screened Atlas removes interior saddles with Bi-Directed Min-Deviation Flow (Bi-MDF) seam-count computation. On isolated sheared auxetic cells, Variable-Thickness Polar-Frame Precompensation (VAR-T) enforces $3\times 3$ gap, length, and angle guards.
+  \item \textbf{Feasibility Taxonomy and Limits.} We separate four solved numerical barriers from six proven mathematical and physical limits. Section~\ref{sec:feasibility} documents all experimental bounds explicitly.
 \end{enumerate}
 
-The build script \texttt{make all} generates every metric in this paper directly from benchmark CSV files. Authors do not copy metrics by hand.
+Section~\ref{sec:related} reviews prior work. Section~\ref{sec:framework} defines the six stages and Algorithm~1. Section~\ref{sec:verification} tests accuracy, scaling, and extrema. Section~\ref{sec:validation} tests the three engineering tracks. Section~\ref{sec:feasibility} states our feasibility taxonomy and limitations, and Section~\ref{sec:reproducibility} describes code reproduction.

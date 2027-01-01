@@ -1,8 +1,8 @@
-alpha_deg,beltrami_mu,policy_zone,passive_Ex_pct,passive_nu_xy,passive_eta,vart_Ex_pct,vart_nu_xy,vart_eta,vart_min_gap
-90.0,0.0,passive_pullback,100.0,-1.662,0.0,100.0,-1.662,0.0,0.473
-75.0,0.1317,var_t_precompensation,57.9,-1.4,3.2601,100.0,-1.662,0.0,0.6361
-65.0,0.2217,var_t_precompensation,32.6,-1.241,3.2189,100.0,-1.662,0.0,0.6282
-60.0,0.2679,var_t_precompensation,24.7,-1.19,3.0466,100.0,-1.662,0.0,0.6107
-55.0,0.3153,BELTRAMI_CLEARANCE_WARNING,19.1,-1.153,2.8662,65.7,-1.408,0.0099,0.5365
-50.0,0.364,BELTRAMI_CLEARANCE_WARNING,14.9,-1.125,2.6994,30.2,-1.536,0.0303,0.3583
-45.0,0.4142,BELTRAMI_CLEARANCE_WARNING,11.7,-1.102,2.553,11.7,-1.052,0.1625,0.3372
+alpha_deg,beltrami_mu,policy_zone,passive_Ex_pct,passive_Ey_pct,passive_nu_xy,passive_eta,vart_Ex_pct,vart_spec_Ex_pct,vart_Ey_pct,vart_nu_xy,vart_eta,vart_rho_ratio,vart_min_gap,vart_min_len,vart_min_angle_deg,vart_feasible
+90.0,0.0,passive_pullback,100.0,100.0,-1.662,0.0,100.0,100.0,100.0,-1.662,0.0,1.0,0.391,0.65,65.0,True
+75.0,0.1317,var_t_precompensation,57.9,79.7,-1.4,3.2601,102.9,84.2,93.1,-1.595,0.0074,1.22,0.276,0.485,47.96,True
+65.0,0.2217,var_t_precompensation,32.6,57.9,-1.241,3.2189,98.8,69.1,60.7,-1.449,0.0379,1.43,0.275,0.533,43.99,True
+60.0,0.2679,BELTRAMI_CLEARANCE_WARNING,24.7,48.4,-1.19,3.0466,80.2,52.9,45.9,-1.108,0.0724,1.52,0.167,0.493,32.15,True
+55.0,0.3153,BELTRAMI_CLEARANCE_WARNING,19.1,40.3,-1.153,2.8662,44.1,25.4,52.8,-0.799,0.2731,1.74,0.118,0.568,22.0,True
+50.0,0.364,BELTRAMI_CLEARANCE_WARNING,14.9,33.4,-1.125,2.6994,23.8,11.7,70.7,-0.599,0.5722,2.04,0.171,0.709,22.0,True
+45.0,0.4142,BELTRAMI_CLEARANCE_WARNING,11.7,27.7,-1.102,2.553,31.0,16.9,63.2,-0.424,0.6526,1.83,-0.095,0.612,22.0,False

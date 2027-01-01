@@ -1,4 +1,4 @@
 domain,quads,min_scaled_jacobian,mean_scaled_jacobian,max_skewness,wall_ortho_err_deg
-concentric_annulus,576,0.943,0.9953,0.2159,2.42
-eccentric_bipolar_annulus,576,0.9501,0.9938,0.202,2.45
-airfoil_ogrid,672,-0.4851,0.9369,1.0,11.2
+concentric_annulus,576,0.9902,0.9976,0.0891,1.6
+eccentric_bipolar_annulus,576,0.9691,0.9924,0.1587,3.29
+airfoil_ogrid,672,0.1405,0.9528,0.9103,29.25

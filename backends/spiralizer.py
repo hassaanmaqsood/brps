@@ -223,6 +223,56 @@ class TBranchingResult:
     histogram_counts: np.ndarray
 
 
+def mat_nearest_quantization(
+    span_mm: np.ndarray,
+    *,
+    x_coords_mm: np.ndarray | None = None,
+    d_min: float = 0.30,
+    d_max: float = 0.65,
+    d_nom: float = 0.45,
+) -> TBranchingResult:
+    """Zero-hysteresis MAT nearest-integer track quantization: M(x) = clamp(round(W(x)/d_nom), ceil(W/d_max), floor(W/d_min))."""
+    span = np.asarray(span_mm, dtype=np.float64)
+    n = len(span)
+    xs = np.linspace(0.0, 30.0, n) if x_coords_mm is None else np.asarray(x_coords_mm, dtype=np.float64)
+
+    counts = np.zeros(n, dtype=np.int64)
+    widths = np.zeros(n, dtype=np.float64)
+    for i in range(n):
+        w = float(span[i])
+        m_lo = max(1, int(math.ceil(w / d_max - 1e-12)))
+        m_hi = max(m_lo, int(math.floor(w / d_min + 1e-12)))
+        m_near = max(1, int(round(w / d_nom)))
+        m_val = max(m_lo, min(m_hi, m_near))
+        counts[i] = m_val
+        widths[i] = w / float(m_val)
+
+    transitions = int(np.sum(np.diff(counts) != 0))
+    printable_mask = (widths >= d_min - 1e-9) & (widths <= d_max + 1e-9)
+    printable_pct = 100.0 * float(np.mean(printable_mask))
+    dx = np.gradient(xs) if n > 1 else np.ones(1)
+    total_area = float(np.sum(span * np.abs(dx)))
+    void_w = np.maximum(0.0, span - counts * d_max)
+    void_area_pct = 100.0 * float(np.sum(void_w * np.abs(dx))) / max(total_area, 1e-12)
+    fixed_m = max(1, int(round(float(np.mean(span)) / d_nom)))
+    fixed_w = span / float(fixed_m)
+    fixed_printable_pct = 100.0 * float(np.mean((fixed_w >= d_min - 1e-9) & (fixed_w <= d_max + 1e-9)))
+    hist_counts, hist_edges = np.histogram(widths, bins=12, range=(d_min, d_max))
+    return TBranchingResult(
+        x_coords_mm=xs,
+        span_mm=span,
+        track_counts=counts,
+        bead_widths_mm=widths,
+        transitions=transitions,
+        printable_pct=printable_pct,
+        void_area_pct=void_area_pct,
+        fixed_m=fixed_m,
+        fixed_m_printable_pct=fixed_printable_pct,
+        histogram_edges=hist_edges,
+        histogram_counts=hist_counts,
+    )
+
+
 def hysteresis_t_branching(
     span_mm: np.ndarray,
     *,

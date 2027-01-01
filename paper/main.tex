@@ -1,6 +1,5 @@
-\documentclass[twocolumn,10pt]{article}
+\documentclass[journal]{IEEEtran}
 
-\usepackage[margin=0.72in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -9,6 +8,26 @@
 \usepackage{cite}
 \usepackage{xcolor}
 
+% Float placement tuning so every figure and table lands with its section
+\setcounter{dbltopnumber}{3}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+
+% Pure LaTeX2e barrier: flushes pending floats only if the defer queue is non-empty
+\makeatletter
+\newcommand{\flushfloats}{\ifx\@deferlist\@empty\else\clearpage\fi}
+\makeatother
+
 \hypersetup{
   colorlinks=true,
   linkcolor=blue!60!black,
@@ -16,28 +35,28 @@
   urlcolor=blue!60!black
 }
 
-% Auto-generated zero-hand-copy benchmark metric macros
+% Benchmark macros generated automatically from benchmarks/results/*.csv
 \input{tables/metrics.tex}
 
-\title{\textbf{Boundary-to-Retract Pullback Synthesis (BRPS):}\\
-\large A Decoupled Two-Regime Metric Homotopy Architecture for Planar Fabrication, Conformal Metamaterials, and Structured O-Grid Meshing}
+\title{Boundary-to-Retract Pullback Synthesis: A Two-Regime Metric Homotopy Framework for Toolpath Synthesis, Auxetic Unit Cells, and O-Grid Meshing}
 
-\author{Hassaan Maqsood\\
-\small Independent Researcher, Islamabad, Pakistan\\
-\small \texttt{https://github.com/hassaanmaqsood/brps}}
-
-\date{v1.1-paper}
+\author{Hassaan~Maqsood%
+\thanks{H.~Maqsood is an independent researcher in Islamabad, Pakistan. Code, benchmark datasets, and the interactive web studio are available at \url{https://github.com/hassaanmaqsood/brps}.}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We present \textbf{Boundary-to-Retract Pullback Synthesis (BRPS) v1.1}. BRPS is a six-stage geometry and PDE framework for 2D planar domains and 2.5D lofted stacks. It maps each domain to periodic canonical coordinates $[0,1]^2$. Downstream operators use $[0,1]^2$ to generate single-stroke toolpaths, conformal metamaterials, structured CFD/FEM O-grids, and periodic Wave Function Collapse tilings.
+Workflows for 3D printing toolpaths, periodic lattice cells, and structured O-grid meshes all need boundary-aligned coordinates inside 2D shapes. Existing tools lock each task to one distance metric. We present \textbf{Boundary-to-Retract Pullback Synthesis (BRPS)}. This six-stage geometry and partial differential equation (PDE) framework separates topology, metric choice, distortion limits, and downstream synthesis. BRPS maps each valid 2D part to a periodic unit square $[0,1]^2$. Inside $[0,1]^2$, curved spirals, unit cells, and O-grids reduce to straight lines.
 
-BRPS separates four concerns: topological retraction, continuous harmonic-to-Eikonal homotopy, Jacobian fabrication limits, and canonical synthesis. Linear screened-Poisson morphing hits three numerical failure walls at small screening length $\epsilon$. Our \textbf{Two-Regime Hybrid Solver} removes those walls. For $\epsilon \ge \max(2h, D/250)$, it uses Box-Cox $q$-Log Dir-0. For smaller $\epsilon$ down to $\epsilon=0$, it uses FSM-warm-started Godunov-Newton in log space. An Oberman 16-direction $\Delta_\infty u = 0$ solver provides a strict discrete maximum principle (DMP) mode.
+Linear screened-Poisson morphing hits three numerical barriers at small screening length $\epsilon$. These barriers are M-matrix sign loss, grid damping, and floating-point underflow. At large $\epsilon$, raw Dirichlet-0 morphing saturates $\metricDirZeroSat$ away from the harmonic map. Our \textbf{Two-Regime Hybrid Solver} removes these barriers. For $\epsilon \ge \max(2h, D/250)$, Box-Cox $q$-Log scaling recovers the harmonic map within $L_\infty = \metricBoxCoxLinf$. For smaller $\epsilon$ down to $\epsilon = 0$, Fast Sweeping initializes monotone Godunov-Newton steps. A graph 16-direction Absolutely Minimizing Lipschitz Extension (AMLE) solver prevents interior extrema inside concave alcoves.
 
-For domains with $h \ge 2$ holes, BRPS uses Monotone-Collar Cone capacity balancing and a saddle-free Voronoi-Screened Atlas. For sheared metamaterials, Polar-Frame VAR-T precompensation restores auxetic properties down to $\alpha = 60^\circ$ ($|\mu|=0.268$) within clearance limits. In our automated suite, BRPS achieves $O(h^{\metricConvRate})$ convergence, $\metricSpeedupVsPHarmonic$ speedup over $p=8$ harmonic continuation, and $\metricStackSpeedup$ acceleration on a 20-layer stack. It reaches $\metricFinTBPrintable$ printability on a 10:1 tapering fin and $\metricVarTSixtyEx$ stiffness recovery at $\alpha=60^\circ$. We also document six proven mathematical and physical limits.
+We evaluate BRPS on three engineering tracks. First, simulated single-stroke spirals remove all retractions on a non-branching solid ($h=0$) L-bracket and three closed brackets. They also cut PrusaSlicer 2.7.2 Arachne simulated layer time by $\metricArachneSavedPct$ ($\metricArachneRetractions \to 0$ retractions). On a 1D 10:1 tapering width profile, hysteresis T-branching reaches $\metricFinTBPrintable$ printability and cuts wavy-channel chatter from $\metricFinMatWavyTransitions$ to $\metricFinTBWavyTransitions$ swaps. Mesh reuse speeds up a 20-layer stack by $\metricStackSpeedup$. Second, Variable-Thickness Polar-Frame Precompensation (VAR-T) optimizes isolated sheared auxetic unit cells under $3\times 3$ gap, length, and angle guards. At $\alpha = 65^\circ$, it holds $\metricVarTSixtyFiveEx$ raw stiffness ($\metricVarTSixtyFiveSpecEx$ specific stiffness $E_x/\rho$) and $|\eta_{xy,x}| = \metricVarTSixtyFiveEta$, with width-cap saturation at $60^\circ$. Third, BRPS builds 100\% pure-quad NACA 0012 O-grids (minimum Scaled Jacobian $\metricOgridAfBrpsMinSJ$) and matches Gmsh \texttt{BoundaryLayer} finite-element Laplace energy within $\metricOgridAfEnergyDiffPct$. Scripts generate all paper metrics from open CSV logs.
 \end{abstract}
+
+\begin{IEEEkeywords}
+Additive manufacturing, computational geometry, conformal metamaterials, finite element meshing, metric homotopy, screened Poisson equation.
+\end{IEEEkeywords}
 
 \input{sections/01_intro.tex}
 \input{sections/02_related_work.tex}
@@ -47,7 +66,9 @@ For domains with $h \ge 2$ holes, BRPS uses Monotone-Collar Cone capacity balanc
 \input{sections/06_feasibility_taxonomy.tex}
 \input{sections/07_reproducibility.tex}
 
-\bibliographystyle{plain}
+\flushfloats
+\IEEEtriggeratref{14}
+\bibliographystyle{IEEEtran}
 \bibliography{refs}
 
 \end{document}
