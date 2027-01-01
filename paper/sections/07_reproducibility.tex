@@ -3,7 +3,7 @@
 
 The BRPS Python package, test suite, benchmark scripts, and browser studio are open source at \url{https://github.com/hassaanmaqsood/brps}. Code uses the MIT license, while datasets and figures use CC-BY-4.0. We pin all Python and Gmsh packages in \texttt{pyproject.toml} and \texttt{uv.lock}. Running \texttt{make all} executes four steps in order:
 \begin{enumerate}
-  \item \texttt{make verify}: Runs 32 \texttt{pytest} tests covering convergence, maximum principles, saddles, $h=0$ retraction, multi-hole LP, VAR-T, 2.5D speedup, and airfoil Jacobians.
+  \item \texttt{make verify}: Runs 32 \texttt{pytest} tests covering convergence, maximum principles, saddles, $N_h=0$ retraction, multi-hole LP, VAR-T, 2.5D speedup, and airfoil Jacobians.
   \item \texttt{make reproduce}: Builds JSON presets, binary STL models, CSV benchmark logs, and \texttt{SUMMARY.md}.
   \item \texttt{make figures}: Generates all LaTeX tables, metric macros, and 1:1 vector PDF figures from the CSV logs.
   \item \texttt{make paper}: Compiles \texttt{paper/main.pdf} via \texttt{latexmk} and stores build logs in \texttt{tmp/latex/}.

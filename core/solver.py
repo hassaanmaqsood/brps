@@ -973,15 +973,30 @@ def solve_field(
         target_eps = float(eps) if eps is not None else lambda_to_epsilon(lam, mesh.diag)
         h_avg = mean_edge_length(mesh)
         eps_switch = max(2.0 * h_avg, mesh.diag / 250.0)
+        eps_lo = 0.5 * eps_switch
         telemetry["eps_switch"] = eps_switch
+        telemetry["eps_blend_lo"] = eps_lo
         if target_eps >= eps_switch:
             v, used_eps = solve_h2_boxcox(mesh, target_eps)
             method = "hybrid_h2_boxcox"
             telemetry["regime"] = "A_h2_boxcox"
-        else:
+        elif target_eps <= eps_lo:
             v, gn_info = solve_godunov_newton(mesh, eps=target_eps)
             used_eps = target_eps
             method = "hybrid_godunov_newton"
+            telemetry.update(gn_info)
+        else:
+            # C^1 cubic Hermite blend in log(eps) across [0.5*eps_switch, eps_switch] (safe below float64 wall)
+            t = math.log(target_eps / eps_lo) / math.log(2.0)
+            s = t * t * (3.0 - 2.0 * t)
+            v_a, used_eps = solve_h2_boxcox(mesh, target_eps)
+            v_b, gn_info = solve_godunov_newton(mesh, eps=target_eps)
+            v = np.clip((1.0 - s) * v_b + s * v_a, 0.0, 1.0)
+            v[mesh.outer_nodes] = 0.0
+            v[mesh.inner_nodes] = 1.0
+            method = "hybrid_blended"
+            telemetry["regime"] = "AB_hermite_blend"
+            telemetry["blend_weight"] = s
             telemetry.update(gn_info)
     elif mode == "h2_boxcox":
         target_eps = float(eps) if eps is not None else lambda_to_epsilon(lam, mesh.diag)

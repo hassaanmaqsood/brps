@@ -16,9 +16,9 @@ Two physical goals pull this map in opposite directions. Additive toolpaths pref
 
 This paper makes four contributions:
 \begin{enumerate}
-  \item \textbf{Six-Stage Pipeline.} We define every stage from polygon cleanup and non-branching $h=0$ medial retraction to periodic $[0,1]^2$ coordinates. An exact unit-jump harmonic 1-form computes the loop coordinate.
-  \item \textbf{Two-Regime Hybrid Solver.} We pair Box-Cox $q$-Log Dirichlet-0 scaling at large $\epsilon$ with monotone Godunov-Newton steps down to $\epsilon = 0$. At $V=\metricScaleMaxV$ vertices, Box-Cox runs $\metricScaleVsHeat$ faster than two-wall Heat Method and $\metricScaleVsPHarm$ faster than $p=8$ harmonic continuation.
-  \item \textbf{Multi-Hole and Shear Guards.} On multi-hole plates, our Monotone-Collar Cone linear program (LP) restores positive collar flux. Our Voronoi-Screened Atlas removes interior saddles with Bi-Directed Min-Deviation Flow (Bi-MDF) seam-count computation. On isolated sheared auxetic cells, Variable-Thickness Polar-Frame Precompensation (VAR-T) enforces $3\times 3$ gap, length, and angle guards.
+  \item \textbf{Six-Stage Pipeline.} We define every stage from polygon cleanup and non-branching $N_h=0$ medial retraction to periodic $[0,1]^2$ coordinates. An exact unit-jump harmonic 1-form computes the loop coordinate.
+  \item \textbf{Two-Regime Hybrid Solver.} Box-Cox $q$-Log runs fast at large $\epsilon$ ($\metricScaleBoxCoxMs$\,ms at $V=\metricScaleMaxV$, $\metricScaleVsHeat$ faster than two-wall Heat Method and $\metricScaleVsPHarm$ faster than $p=8$). A $C^1$ transition band blends it into offline Godunov-Newton steps down to $\epsilon = 0$ ($\metricScaleGnSec$\,s at $V=\metricScaleMaxV$).
+  \item \textbf{Multi-Hole and Shear Guards.} On multi-hole plates ($N_h \ge 2$), our Monotone-Collar Cone linear program (LP) restores positive collar flux. Our Voronoi-Screened Atlas isolates saddles with Bi-Directed Min-Deviation Flow (Bi-MDF) seam counts. On sheared auxetic lattices, Variable-Thickness Polar-Frame Precompensation (VAR-T) enforces $3\times 3$ gap, length, and angle guards on unit cells and BRPS-mapped parts.
   \item \textbf{Feasibility Taxonomy and Limits.} We separate four solved numerical barriers from six proven mathematical and physical limits. Section~\ref{sec:feasibility} documents all experimental bounds explicitly.
 \end{enumerate}
 

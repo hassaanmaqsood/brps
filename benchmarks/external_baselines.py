@@ -179,8 +179,8 @@ def run_external_slicer_baseline() -> list[dict[str, Any]]:
     p_ann = presets["annular_bracket"]
     dom_ann = sanitize_domain(p_ann["outer"], p_ann["holes"])
 
-    # BRPS single-stroke spiral on annular_bracket (R_in=10mm, R_out=25mm), matched 36 tracks & half-bead wall inset
-    res_brps = run_brps(p_ann["outer"], p_ann["holes"], lam=0.6, h_max=2.5)
+    # BRPS sealed single-stroke Eikonal spiral on annular_bracket (R_in=10mm, R_out=25mm), matched 36 tracks
+    res_brps = run_brps(p_ann["outer"], p_ann["holes"], lam=1.0, h_max=2.5)
     assert res_brps.pullback is not None
     n_t = 36
     spiral = generate_spiral_path(
@@ -191,6 +191,7 @@ def run_external_slicer_baseline() -> list[dict[str, Any]]:
         v_end=1.0 - 0.5 / n_t,
         d_nom=0.42,
         d_max=0.65,
+        seal_boundaries=True,
     )
     kin_brps = simulate_klipper_kinematics([spiral.points])
     cov_brps = analyze_raster_coverage(dom_ann, [spiral.points], [spiral.widths], grid_res=140)

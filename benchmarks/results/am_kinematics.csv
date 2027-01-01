@@ -1,9 +1,9 @@
 geometry,tracks,strategy,layer_time_s,time_saved_pct,retractions,travel_distance_mm,self_intersections
-Solid L-Bracket (h=0),8,BRPS Single-Stroke Spiral,9.062,10.2,0,0.0,0
-Solid L-Bracket (h=0),8,Classic Concentric Loops,10.092,0.0,7,5.94,0
-Annular Bracket,16,BRPS Single-Stroke Spiral,15.903,12.8,0,0.0,0
-Annular Bracket,16,Classic Concentric Loops,18.231,0.0,15,12.84,0
-Square Bracket (90° Corners),12,BRPS Single-Stroke Spiral,9.188,15.2,0,0.0,0
-Square Bracket (90° Corners),12,Classic Concentric Loops,10.833,0.0,11,9.18,0
-Eccentric Annulus,12,BRPS Single-Stroke Spiral,8.996,15.4,0,0.0,0
-Eccentric Annulus,12,Classic Concentric Loops,10.638,0.0,11,16.87,0
+Solid L-Bracket (h=0),12,BRPS Single-Stroke Spiral,13.518,10.1,0,0.0,0
+Solid L-Bracket (h=0),12,Classic Concentric Loops,15.045,0.0,11,7.19,0
+Annular Bracket,36,BRPS Single-Stroke Spiral,37.381,12.8,0,0.0,0
+Annular Bracket,36,Classic Concentric Loops,42.893,0.0,35,14.58,0
+Square Bracket (90° Corners),22,BRPS Single-Stroke Spiral,16.241,15.9,0,0.0,0
+Square Bracket (90° Corners),22,Classic Concentric Loops,19.312,0.0,21,11.77,0
+Eccentric Annulus,22,BRPS Single-Stroke Spiral,15.979,16.4,0,0.0,0
+Eccentric Annulus,22,Classic Concentric Loops,19.105,0.0,21,21.01,0

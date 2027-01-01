@@ -37,12 +37,30 @@ def generate_spiral_path(
     d_min: float = 0.0,
     d_nom: float = 0.4,
     d_max: float = 0.8,
+    seal_boundaries: bool = False,
 ) -> SpiralToolpath:
-    """Trace sheared ramp v(u) = v_start + (v_end - v_start) * u / M for u in [0, M]."""
+    """Trace sheared ramp v(tau) = v_start + (v_end - v_start) * tau / M for tau in [0, M].
+
+    When seal_boundaries=True (for n_tracks >= 3), prepends one constant-v outer ring and appends
+    one constant-v inner ring connected seamlessly into a single zero-retraction polyline.
+    """
     n_tracks = max(1, int(n_tracks))
-    total_samples = n_tracks * samples_per_turn + 1
-    u_raw = np.linspace(0.0, float(n_tracks), total_samples)
-    v_raw = v_start + (v_end - v_start) * (u_raw / float(n_tracks))
+    if seal_boundaries and n_tracks >= 3:
+        n_ramp = n_tracks - 2
+        u_out = np.linspace(0.0, 1.0, samples_per_turn, endpoint=False)
+        v_out = np.full_like(u_out, v_start)
+        u_ramp = np.linspace(0.0, float(n_ramp), n_ramp * samples_per_turn, endpoint=False)
+        v_ramp = v_start + (v_end - v_start) * (u_ramp / float(n_ramp))
+        u_in = np.linspace(0.0, 1.0, samples_per_turn + 1)
+        v_in = np.full_like(u_in, v_end)
+        u_raw = np.concatenate([u_out, u_ramp, u_in])
+        v_raw = np.concatenate([v_out, v_ramp, v_in])
+        dv_eff = (v_end - v_start) / float(n_ramp)
+    else:
+        total_samples = n_tracks * samples_per_turn + 1
+        u_raw = np.linspace(0.0, float(n_tracks), total_samples)
+        v_raw = v_start + (v_end - v_start) * (u_raw / float(n_tracks))
+        dv_eff = (v_end - v_start) / float(n_tracks)
 
     # Optional core singularity clamping
     if d_min > 0.0:
@@ -58,8 +76,8 @@ def generate_spiral_path(
     u_raw = u_raw[valid]
     v_raw = v_raw[valid]
 
-    # Estimate local bead width from radial step dv = (v_end - v_start) / n_tracks
-    dv = (v_end - v_start) / float(n_tracks)
+    # Estimate local bead width from effective radial pitch dv_eff
+    dv = dv_eff
     widths = np.full(len(pts), d_nom, dtype=np.float64)
     if len(pts) > 0:
         eps_v = min(0.02, 0.25 * dv)

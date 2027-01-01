@@ -6,28 +6,29 @@ This section defines how BRPS maps a 2D polygon to $[0,1]^2$ and builds engineer
 \subsection{Stages 1-3: Cleanup, Retraction, and Mesh}
 \textbf{Stage 1 (Hygiene)} cleans the raw CAD polygon. CAD exports often contain duplicate points, zero-area spikes, or inverted loops. BRPS snaps vertices to 64-bit integers and merges short edges. It removes $180^\circ$ spikes, sets counter-clockwise outer loops ($\Gamma_0$) and clockwise holes ($\Gamma_j$), and rejects intersecting edges.
 
-\textbf{Stage 2 (Retraction)} defines the inner target $\Gamma_1$. When the part has one hole ($h=1$), that hole forms $\Gamma_1$. When the part has no hole ($h=0$), BRPS computes a Voronoi medial skeleton~\cite{blum1967mat} and prunes noise spikes with Q-MAT~\cite{li2016qmat}. For non-branching spines, BRPS inflates the Euler tour by a small normal offset $\delta$ into a double-cover slit loop $\tilde{\Gamma}_1 \cong S^1$. Section~\ref{sec:multihole} handles parts with $h \ge 2$ holes.
+\textbf{Stage 2 (Retraction)} defines the inner target $\Gamma_1$ for a domain with $N_h$ holes. When $N_h=1$, that hole forms $\Gamma_1$. When $N_h=0$, BRPS computes a Voronoi medial skeleton~\cite{blum1967mat} and prunes noise spikes with Q-MAT~\cite{li2016qmat}. For non-branching spines, BRPS inflates the Euler tour by a small normal half-width $\delta$ into a double-cover slit loop $\tilde{\Gamma}_1 \cong S^1$. On our L-bracket, we set $\delta = 0.45$\,mm. Section~\ref{sec:multihole} handles parts with $N_h \ge 2$ holes.
 
-\textbf{Stage 3 (Triangulation)} meshes the region $\Omega$ between $\Gamma_0$ and $\Gamma_1$ with a Constrained Delaunay Triangulation (CDT). BRPS then runs intrinsic Delaunay edge flips~\cite{bobenko2007intrinsic,sharp2019intrinsic} until every off-diagonal cotangent entry satisfies $L_{ij} \le 0$. This M-matrix sign prevents spurious oscillations. All screened solves also use the diagonal lumped mass matrix $M_L$, where each vertex receives one-third of adjacent triangle areas. Consistent mass matrices break the M-matrix sign when $\epsilon < h/\sqrt{6} \approx 0.408h$.
+\textbf{Stage 3 (Triangulation)} meshes the region $\Omega$ between $\Gamma_0$ and $\Gamma_1$ with a Constrained Delaunay Triangulation (CDT) of target edge spacing $h$. BRPS then runs intrinsic Delaunay edge flips~\cite{bobenko2007intrinsic,sharp2019intrinsic} until every off-diagonal cotangent entry satisfies $L_{ij} \le 0$. This M-matrix sign prevents spurious oscillations. All screened solves also use the diagonal lumped mass matrix $M_L$, where each vertex receives one-third of adjacent triangle areas. Consistent mass matrices break the M-matrix sign when $\epsilon < h/\sqrt{6} \approx 0.408h$.
 
 \begin{figure}[!ht]
   \centering
   \hrule height 0.8pt
   \vspace{3pt}
-  \noindent\textbf{Algorithm 1: BRPS Core Pipeline (Single-Hole or $h=0$ Slit)}
+  \noindent\textbf{Algorithm 1: BRPS Core Pipeline ($N_h=1$ or $N_h=0$ Slit)}
   \vspace{2pt}
   \hrule height 0.4pt
   \vspace{3pt}
   \footnotesize
-  \noindent\textbf{Input:} Outer wall $\Gamma_0$, hole or slit $\Gamma_1$, scale $\epsilon \ge 0$, spacing $h$.\\
+  \noindent\textbf{Input:} Outer wall $\Gamma_0$, hole or slit $\Gamma_1$, scale $\epsilon \ge 0$, mesh spacing $h$.\\
   \textbf{Output:} Pullback map $\Phi(u,v)$ and Jacobian $J_\Phi$.
   \begin{enumerate}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
     \item \emph{Hygiene:} Snap $\Gamma_0, \Gamma_1$ to \texttt{int64}. Remove spikes and check winding.
     \item \emph{Mesh:} Build CDT at spacing $h$ (optional $h_{\text{in}}$ on $\Gamma_1$). Flip edges until off-diagonal $L_{ij} \le 0$.
-    \item \emph{Radial Field $v$:}
+    \item \emph{Radial Field $v$:} Let $\epsilon^* = \max(2h, D/250)$.
       \begin{itemize}\setlength{\itemsep}{0.5pt}
-        \item If $\epsilon \ge \max(2h, D/250)$, solve Eq.~\eqref{eq:screened} and apply Box-Cox Eq.~\eqref{eq:boxcox}.
-        \item Else run Fast Sweeping and Godunov-Newton on Eq.~\eqref{eq:eikonal} to $\|R\|_\infty < 10^{-10}$.
+        \item If $\epsilon \ge \epsilon^*$, solve Eq.~\eqref{eq:screened} and apply Box-Cox Eq.~\eqref{eq:boxcox}.
+        \item If $\epsilon \le 0.5\epsilon^*$, run FSM and Godunov-Newton on Eq.~\eqref{eq:eikonal} to $\|R\|_\infty < 10^{-10}$.
+        \item Else blend both via $C^1$ cubic Hermite in $\log\epsilon$.
       \end{itemize}
     \item \emph{Extrema Gate:} Check interior vertices for local extrema. If needed, run graph AMLE Eq.~\eqref{eq:amle}.
     \item \emph{Loop Coordinate $u$:} Cut shortest mesh seam $\Sigma$ from $\Gamma_0$ to $\Gamma_1$. Solve harmonic 1-form Eq.~\eqref{eq:conjugate}.
@@ -68,7 +69,7 @@ Grid damping blurs linear solves when $\epsilon < h$. Also, $\exp(-d_k/\epsilon)
   -\epsilon \Delta d_k + |\nabla d_k|^2 = 1 \text{ in } \Omega, \quad d_k|_{\Gamma_k} = 0, \quad \partial_n d_k|_{\Gamma_{1-k}} = 0.
   \label{eq:eikonal}
 \end{equation}
-One Fast Sweeping pass~\cite{zhao2005fsm} initializes $d_k^{(0)}$. Newton steps then linearize Eq.~\eqref{eq:eikonal} with Kimmel and Sethian's acute-triangle upwind stencil~\cite{kimmel1998geodesic} until $\|R\|_\infty < 10^{-10}$. The ratio $v_\epsilon = d_0 / (d_0 + d_1)$ avoids exponential underflow. Because Regime~A uses opposite-wall Dirichlet-0 while Regime~B uses Neumann-0, switching at $\epsilon^* = \max(2h, D/250)$ introduces a finite boundary-condition jump. Section~\ref{sec:verification} measures this jump explicitly.
+One Fast Sweeping pass~\cite{zhao2005fsm} initializes $d_k^{(0)}$. Newton steps then linearize Eq.~\eqref{eq:eikonal} with Kimmel and Sethian's acute-triangle upwind stencil~\cite{kimmel1998geodesic} until $\|R\|_\infty < 10^{-10}$. The ratio $v_\epsilon = d_0 / (d_0 + d_1)$ avoids exponential underflow. Because Regime~A uses opposite-wall Dir-0 while Regime~B uses Neu-0, a hard switch at $\epsilon^* = \max(2h, D/250)$ would create a finite jump. Instead, BRPS blends Regime~B into Regime~A over $\epsilon \in [0.5\epsilon^*, \epsilon^*]$. It uses $s(t) = 3t^2 - 2t^3$ with $t = \log(\epsilon / 0.5\epsilon^*) / \log 2$. Both endpoints remain safely below the \texttt{float64} underflow wall ($D / 0.5\epsilon^* \le 500 < 709.78$) and achieve $C^1$ continuity across $\epsilon \in [0, \infty)$.
 
 \paragraph{Strict Zero-Extrema Mode (Graph AMLE)}
 Inside a wide bulb behind a narrow neck (a dumbbell alcove), even exact distance $v_E = d_0/(d_0+d_1)$ forms an interior maximum. When internal extrema are forbidden, BRPS runs a 16-direction Absolutely Minimizing Lipschitz Extension (AMLE) solver inspired by Oberman~\cite{oberman2013amle}. For each interior vertex $i$, BRPS collects visible 1-ring and 2-ring mesh neighbors $j \in \mathcal{N}_{16}(i)$ into 16 $22.5^\circ$ angular sectors:
@@ -83,19 +84,19 @@ Segment intersection checks drop 2-ring links that cross concave walls. Evaluati
 
 \subsection{Stage 5: Periodic Harmonic 1-Form \texorpdfstring{$u$}{u} and Pullback Map}
 \label{sec:conjugate}
-Field $v$ defines concentric rings only. Tracing a spiral or quad grid also requires a periodic loop coordinate $u \in [0,1)$ wrapping around $\Gamma_1$. Note that $\nabla \cdot (J\nabla v) \equiv 0$ identically in the interior by Clairaut's theorem. Moreover, $\nabla u = J\nabla v$ has non-unit period $P = \oint_{\Gamma_1} \partial_n v\, ds$. Instead, BRPS cuts the shortest mesh seam $\Sigma$ from $\Gamma_0$ to $\Gamma_1$ and minimizes Dirichlet energy with exact unit seam jump:
+Field $v$ defines concentric rings only. Tracing a spiral or quad grid also requires a periodic loop coordinate $u \in [0,1)$ wrapping around $\Gamma_1$. Let $R_{90} = \left[\begin{smallmatrix} 0 & -1 \\ 1 & 0 \end{smallmatrix}\right]$ denote a $90^\circ$ counter-clockwise rotation. By Clairaut's theorem, $\nabla \cdot (R_{90}\nabla v) \equiv 0$ identically in the interior. Also, $\nabla u = R_{90}\nabla v$ has non-unit period $P = \oint_{\Gamma_1} \partial_n v\, ds$. Instead, BRPS cuts the shortest mesh seam $\Sigma$ from $\Gamma_0$ to $\Gamma_1$ and minimizes Dirichlet energy with exact unit seam jump:
 \begin{equation}
   \min_{u \in H^1(\Omega_{\text{cut}})} \frac{1}{2}\int_{\Omega_{\text{cut}}} \|\nabla u\|^2 \, dA \quad \text{s.t.} \quad u^+ - u^- = 1 \text{ on } \Sigma.
   \label{eq:conjugate}
 \end{equation}
-Natural Neumann conditions apply on $\Gamma_0$ and $\Gamma_1$, and we pin $u = 0$ at one vertex. Moving known jumps $s_{ab} \in \{-1, 0, +1\}$ on seam-crossing edges to the right-hand side gives one sparse linear system $L u = b_{\text{jump}}$. This system solves directly on the uncut mesh. When $v$ is harmonic, $\nabla u = \frac{1}{P} J\nabla v$ exactly. Because $u$ is purely harmonic, $\nabla u \perp \nabla v_\epsilon$ holds strictly only as $\epsilon \to \infty$. Away from that limit, angle drift can fold $\Phi$ near interior extrema. Section~\ref{sec:verification} measures $\det J_\Phi > 0$ across $\epsilon$. For regular fields, exact unit periodicity prevents seam gaps across every $(u,v)$ query.
+Natural Neumann conditions apply on $\Gamma_0$ and $\Gamma_1$, and we pin $u = 0$ at one vertex. Let $w_{ab} = -L_{ab} \ge 0$ be the cotangent weight on edge $(a,b)$ and $s_{ab} \in \{-1, 0, +1\}$ be its signed seam crossing. Assembling $(b_{\text{jump}})_a = \sum_{b \in \mathcal{N}(a)} w_{ab}\, s_{ab}$ gives one sparse linear system $L u = b_{\text{jump}}$ directly on the uncut mesh. When $v$ is harmonic, $\nabla u = \frac{1}{P} R_{90}\nabla v$ exactly. Because $u$ is purely harmonic, $\nabla u \perp \nabla v_\epsilon$ holds strictly only as $\epsilon \to \infty$. Away from that limit, angle drift can fold $\Phi$ near interior extrema. Section~\ref{sec:verification} measures $\det J_\Phi > 0$ across $\epsilon$. For regular fields, exact unit periodicity prevents seam gaps across every $(u,v)$ query.
 
-Vertex pairs $(u_i, v_i)$ define the inverse map $\Phi: [0,1]^2 \to \Omega$. Its Jacobian matrix and an $M$-turn spiral ramp are:
+Vertex pairs $(u_i, v_i)$ define the inverse map $\Phi: [0,1]^2 \to \Omega$. Its Jacobian matrix and an $M$-turn sealed spiral ramp between half-bead wall offsets $v_{\text{in}} = 1/(2M)$ and $v_{\text{out}} = 1 - 1/(2M)$ are:
 \begin{equation}
-  J_\Phi = \begin{bmatrix} \partial_u x & \partial_v x \\ \partial_u y & \partial_v y \end{bmatrix}, \qquad v_{\text{sp}}(u) = v_0 + \frac{u}{M}.
+  J_\Phi = \begin{bmatrix} \partial_u x & \partial_v x \\ \partial_u y & \partial_v y \end{bmatrix}, \quad v_{\text{sp}}(\tau) = v_{\text{in}} + \frac{v_{\text{out}} - v_{\text{in}}}{M - 2}\,\tau,
   \label{eq:jacobian}
 \end{equation}
-Evaluating $\Phi(u, v_{\text{sp}}(u))$ maps the line in Fig.~\ref{fig:pipeline}(c) to the spiral in Fig.~\ref{fig:pipeline}(d).
+for unwrapped ramp coordinate $\tau \in [0, M-2]$ with periodic evaluation $u = \tau \bmod 1$. Prepending one constant-$v$ outer ring at $v_{\text{in}}$ and appending one inner ring at $v_{\text{out}}$ seals both walls into one zero-retraction stroke. Evaluating $\Phi(u, v_{\text{sp}})$ maps the ramp in Fig.~\ref{fig:pipeline}(c) to the spiral in Fig.~\ref{fig:pipeline}(d).
 
 \begin{figure*}[t]
   \centering
@@ -108,17 +109,17 @@ Evaluating $\Phi(u, v_{\text{sp}}(u))$ maps the line in Fig.~\ref{fig:pipeline}(
 
 \subsection{Multi-Hole Balancing and 2.5D Stack Reuse}
 \label{sec:multihole}
-On a plate with $h \ge 2$ holes, harmonic fields contain $h - 1$ interior saddles by the Alessandrini-Magnanini identity~\cite{alessandrini1992saddles}. Unconstrained flux balancing can also reverse normal flow ($\partial_n u < 0$) on a shielded hole collar.
+On a plate with $N_h \ge 2$ holes at equal Dirichlet potential, harmonic fields contain $N_h - 1$ interior saddles by the Alessandrini-Magnanini identity~\cite{alessandrini1992saddles}. Unconstrained flux balancing with unequal hole potentials can reverse normal flow ($\partial_n u < 0$) on a shielded hole collar.
 
-BRPS computes $h$ harmonic basis fields $\phi_j$ ($\Delta \phi_j = 0$, $\phi_j|_{\Gamma_k} = \delta_{jk}$, $\phi_j|_{\Gamma_0} = 0$) from one LU factorization. Define capacity matrix $C_{jk} = \int_\Omega \nabla \phi_j \cdot \nabla \phi_k \, dA$ and per-hole normalized flux $q_j = (Cc)_j / |\Gamma_j|$ over perimeter $|\Gamma_j|$. Our \textbf{Monotone-Collar Cone LP} solves:
+BRPS computes $N_h$ harmonic basis fields $\phi_j$ ($\Delta \phi_j = 0$, $\phi_j|_{\Gamma_k} = \delta_{jk}$, $\phi_j|_{\Gamma_0} = 0$) from one LU factorization. Define capacity matrix $C_{jk} = \int_\Omega \nabla \phi_j \cdot \nabla \phi_k \, dA$ and per-hole normalized flux $q_j = (Cc)_j / |\Gamma_j|$ over perimeter $|\Gamma_j|$. Our \textbf{Monotone-Collar Cone LP} solves:
 \begin{equation}
   \begin{aligned}
-    \min_{c,\, \bar{q}} \max_{j} \left|q_j - \bar{q}\right| \quad\text{s.t.}\quad &\sum_{j=1}^h c_j = h, \\
+    \min_{c,\, \bar{q}} \max_{j} \left|q_j - \bar{q}\right| \quad\text{s.t.}\quad &\sum_{j=1}^{N_h} c_j = N_h, \\
     &\min_{x \in \Gamma_j} \partial_n u(x, c) \ge \delta_{\min} > 0,
   \end{aligned}
   \label{eq:lp}
 \end{equation}
-where $u(x, c) = \sum_{j=1}^h c_j \phi_j(x)$. To remove all interior saddles, our \textbf{Voronoi-Screened Atlas} splits the plate along power-diagram bisectors into $h$ single-hole patches. It solves Eq.~\eqref{eq:screened} per patch and computes integer seam counts via Bi-MDF~\cite{bimdf2023}.
+where $u(x, c) = \sum_{j=1}^{N_h} c_j \phi_j(x)$ and margin $\delta_{\min} = 0.045$. We define monotone collar coverage (\emph{Span}) as the percentage of holes $j$ satisfying $\min_{x \in \Gamma_j} \partial_n u > 0$. To remove all interior saddles, our \textbf{Voronoi-Screened Atlas} splits the plate along power-diagram bisectors into $N_h$ single-hole patches. It solves Eq.~\eqref{eq:screened} per patch and computes integer seam counts via Bi-MDF~\cite{bimdf2023}.
 
 For 2.5D stacks with small per-layer drift ($1.5\%$), BRPS checks hole topology between slices $z-1$ and $z$. When topology matches, it skips CDT rebuilds and morphs interior nodes harmonically. Preconditioned conjugate gradients (PCG) solve Eq.~\eqref{eq:screened} from layer $z-1$ using a sparse LU factor refreshed every 10 layers.
 
@@ -128,7 +129,7 @@ Mapping a periodic cell through $F = J_\Phi$ under pure scaling preserves cell a
   F = R F_{\text{loc}}, \qquad |\mu| = \tan\!\left(\frac{\pi}{4} - \frac{\alpha}{2}\right).
   \label{eq:beltrami}
 \end{equation}
-All cell lengths, gaps, and beam widths use normalized units with reference cell height $L_0 = 1$. Let $\rho$ be solid area fraction and $\rho_0$ be the reference $90^\circ$ solid fraction. We model the six auxetic struts~\cite{gibson1997cellular} ($\nu_{xy} < 0$) with 2D Euler-Bernoulli beams inside the sheared Bravais lattice $(F_{\text{loc}} a_1, F_{\text{loc}} a_2)$. Each primitive cell has four periodic nodes, with node $0$ pinned against rigid translation. \textbf{Polar-Frame VAR-T} moves the three free nodes ($\Delta x \in [-0.35, 0.35]^6$) and tunes three width groups ($t \in [0.042, 0.095]$) to minimize:
+All cell lengths, gaps, and beam widths use normalized units with reference cell height $L_0 = 1$. The baseline $90^\circ$ re-entrant auxetic cell~\cite{gibson1997cellular} ($\nu_{xy} < 0$) uses vertical length $h_c = 1.0$ and inclined length $l_c = 0.65$. Its re-entrant angle is $\theta_0 = 25^\circ$, and its width is $t_0 = 0.060$. Its orthogonal Bravais vectors are $a_1 = (2 l_c \cos\theta_0, 0)$ and $a_2 = (0, 2(h_c - l_c \sin\theta_0))$. Let $\rho$ be solid area fraction and $\rho_0$ be the $90^\circ$ reference fraction. We model the six struts with 2D Euler-Bernoulli beams inside the sheared Bravais lattice $(F_{\text{loc}} a_1, F_{\text{loc}} a_2)$. Each primitive cell has four periodic nodes, with node $0$ pinned against rigid translation. \textbf{Polar-Frame VAR-T} moves the three free nodes ($\Delta x \in [-0.35, 0.35]^6$) and tunes three width groups ($t \in [0.042, 0.095]$) to minimize:
 \begin{equation}
   \begin{aligned}
     \mathcal{J} &= w_1\!\left(\frac{E_x}{E_x^0}-1\right)^2 + w_2\!\left(\frac{E_y}{E_y^0}-1\right)^2 + w_3(\nu_{xy}-\nu_{xy}^0)^2 \\
@@ -136,4 +137,4 @@ All cell lengths, gaps, and beam widths use normalized units with reference cell
   \end{aligned}
   \label{eq:vart}
 \end{equation}
-with weights $(14, 10, 10, 25, 6)$. Penalty $P_{\text{fab}}$ enforces $3\times 3$ periodic strut gap $\ge 0.04$, strut length $\ge 0.22$, and joint angle $\ge 22.00^\circ$ via three-seed L-BFGS-B. BRPS applies passive mapping for $|\mu| \le 0.05$ and VAR-T for $0.05 < |\mu| \le 0.222$ ($\alpha \ge 65^\circ$). It emits a clearance warning below $65^\circ$.
+with weights $(14, 10, 10, 25, 6)$ chosen to prioritize zero shear-extension coupling ($w_4=25$) and axial stiffness ($w_1=14$) with mild density regularization ($w_5=6$). Penalty $P_{\text{fab}}$ enforces $3\times 3$ periodic strut gap $\ge 0.04$, strut length $\ge 0.22$, and joint angle $\ge 22.00^\circ$ via three-seed L-BFGS-B. BRPS applies passive mapping for $|\mu| \le 0.05$ ($\alpha \ge 84^\circ$) and VAR-T for $0.05 < |\mu| \le 0.222$ ($65^\circ \le \alpha < 84^\circ$). It emits a clearance warning below $65^\circ$.

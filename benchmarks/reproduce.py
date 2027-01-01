@@ -11,7 +11,11 @@ from pathlib import Path
 
 import numpy as np
 
-from backends.metamaterial import homogenize_reentrant_auxetic, precompensate_auxetic_cell
+from backends.metamaterial import (
+    homogenize_reentrant_auxetic,
+    precompensate_auxetic_cell,
+    synthesize_graded_var_t_lattice,
+)
 from backends.ogrid import export_gmsh, export_vtk, generate_ogrid
 from backends.spiralizer import (
     generate_spiral_path,
@@ -286,7 +290,13 @@ def run_homotopy_diagnostics() -> list[dict]:
         eps_star = max(2.0 * h_mean, dom.diag / 250.0)
         v_a, _ = solve_h2_boxcox(mesh, eps_star)
         v_b, _ = solve_godunov_newton(mesh, eps_star)
-        switch_jump = float(np.max(np.abs(v_a - v_b)))
+        unblended_jump = float(np.max(np.abs(v_a - v_b)))
+        # Measure C^1 Hermite-blended hybrid continuity at both blend edges (0.5*eps_star and eps_star)
+        v_l1 = solve_field(mesh, eps=eps_star * (1.0 - 1e-4), mode="hybrid", compute_conjugate=False).v
+        v_r1 = solve_field(mesh, eps=eps_star * (1.0 + 1e-4), mode="hybrid", compute_conjugate=False).v
+        v_l2 = solve_field(mesh, eps=0.5 * eps_star * (1.0 - 1e-4), mode="hybrid", compute_conjugate=False).v
+        v_r2 = solve_field(mesh, eps=0.5 * eps_star * (1.0 + 1e-4), mode="hybrid", compute_conjugate=False).v
+        blended_jump = max(float(np.max(np.abs(v_r1 - v_l1))), float(np.max(np.abs(v_r2 - v_l2))))
 
         for eps_lbl, eps_val in (("20D", 20.0 * dom.diag), ("0.08D", 0.08 * dom.diag), ("0", 0.0)):
             sol = solve_field(mesh, eps=eps_val, mode="hybrid", compute_conjugate=True)
@@ -297,7 +307,8 @@ def run_homotopy_diagnostics() -> list[dict]:
                     "domain": name,
                     "eps_label": eps_lbl,
                     "eps_star_over_D": round(eps_star / dom.diag, 4),
-                    "switch_linf_jump": round(switch_jump, 4),
+                    "switch_linf_jump": round(unblended_jump, 4),
+                    "blended_linf_jump": round(blended_jump, 5),
                     "pos_det_pct": round(pos_pct, 2),
                     "min_shear_angle_deg": round(float(np.min(jac.shear_angle_deg)), 1),
                     "mean_shear_angle_deg": round(float(np.mean(jac.shear_angle_deg)), 1),
@@ -305,7 +316,7 @@ def run_homotopy_diagnostics() -> list[dict]:
             )
     _write_csv(
         RESULTS_DIR / "homotopy_diagnostics.csv",
-        ["domain", "eps_label", "eps_star_over_D", "switch_linf_jump", "pos_det_pct", "min_shear_angle_deg", "mean_shear_angle_deg"],
+        ["domain", "eps_label", "eps_star_over_D", "switch_linf_jump", "blended_linf_jump", "pos_det_pct", "min_shear_angle_deg", "mean_shear_angle_deg"],
         rows,
     )
     return rows
@@ -327,10 +338,10 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
         "holes": [[[-5.5, -5.5], [5.5, -5.5], [5.5, 5.5], [-5.5, 5.5]]],
     }
     geom_specs = [
-        ("Solid L-Bracket (h=0)", lbracket_dc, 1.0, 1.1, 8, 0.5),
-        ("Annular Bracket", presets["annular_bracket"], 1.0, 2.0, 16, 0.6),
-        ("Square Bracket (90° Corners)", sq_bracket, 1.0, 1.6, 12, 0.5),
-        ("Eccentric Annulus", presets["eccentric_square_annulus"], 15.0, 1.5, 12, 0.5),
+        ("Solid L-Bracket (h=0)", lbracket_dc, 1.0, 1.1, 12, 0.5),
+        ("Annular Bracket", presets["annular_bracket"], 1.0, 2.5, 36, 1.0),
+        ("Square Bracket (90° Corners)", sq_bracket, 1.0, 1.6, 22, 0.6),
+        ("Eccentric Annulus", presets["eccentric_square_annulus"], 15.0, 1.5, 22, 0.6),
     ]
     am_rows: list[dict] = []
     for label, p, scale_xy, h_max, n_tracks, lam in geom_specs:
@@ -338,13 +349,23 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
         holes_s = [(np.asarray(h, dtype=np.float64) * scale_xy).tolist() for h in p["holes"]]
         res = run_brps(outer_s, holes_s, lam=lam, h_max=h_max)
         assert res.pullback is not None
-        spiral = generate_spiral_path(res.pullback, n_tracks=n_tracks, samples_per_turn=96)
+        v_lo, v_hi = 0.5 / float(n_tracks), 1.0 - 0.5 / float(n_tracks)
+        spiral = generate_spiral_path(
+            res.pullback,
+            n_tracks=n_tracks,
+            samples_per_turn=96,
+            v_start=v_lo,
+            v_end=v_hi,
+            d_nom=0.42,
+            d_max=0.65,
+            seal_boundaries=True,
+        )
         kin_sp = simulate_klipper_kinematics([spiral.points])
 
         concentric_loops = []
         u_loop = np.linspace(0.0, 1.0, 97)
         for k in range(n_tracks):
-            v_val = 0.05 + 0.90 * (k + 0.5) / float(n_tracks)
+            v_val = v_lo + (v_hi - v_lo) * (k / float(max(n_tracks - 1, 1)))
             pts = res.pullback.eval_batch(u_loop, np.full_like(u_loop, v_val))
             pts = pts[~np.isnan(pts[:, 0])]
             if len(pts) >= 2:
@@ -440,8 +461,11 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
         fin_rows,
     )
 
-    # 2c. 2.5D Stack Speedup on lofted_stack_20L
+    # 2c. 2.5D Stack Speedup on lofted_stack_20L (recording layer-0 mesh vertex count)
     layers = presets["lofted_stack_20L"]["layers"]
+    dom_l0 = sanitize_domain(layers[0]["outer"], layers[0]["holes"])
+    m_l0 = triangulate_domain(dom_l0, h_max=1.5)
+    v_per_layer = len(m_l0.vertices)
     base = solve_slice_stack(layers, lam=0.4, h_max=1.5, use_acceleration=False)
     accel = solve_slice_stack(layers, lam=0.4, h_max=1.5, refresh_every=10, use_acceleration=True)
     speedup = base.total_time_ms / max(accel.total_time_ms, 1e-6)
@@ -449,6 +473,7 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
         {
             "mode": "Fresh CDT + LU (Baseline)",
             "layers": len(layers),
+            "vertices_per_layer": v_per_layer,
             "total_time_ms": round(base.total_time_ms, 1),
             "fresh_cdts": base.fresh_cdt_count,
             "morphed_reuses": base.morphed_reuse_count,
@@ -459,6 +484,7 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
         {
             "mode": "Morphed-Mesh + Lagged-LU PCG",
             "layers": len(layers),
+            "vertices_per_layer": v_per_layer,
             "total_time_ms": round(accel.total_time_ms, 1),
             "fresh_cdts": accel.fresh_cdt_count,
             "morphed_reuses": accel.morphed_reuse_count,
@@ -469,7 +495,7 @@ def run_am_and_tapering_benchmarks() -> tuple[list[dict], list[dict], list[dict]
     ]
     _write_csv(
         RESULTS_DIR / "stack_25d_speedup.csv",
-        ["mode", "layers", "total_time_ms", "fresh_cdts", "morphed_reuses", "mean_pcg_iters", "speedup", "max_extrema"],
+        ["mode", "layers", "vertices_per_layer", "total_time_ms", "fresh_cdts", "morphed_reuses", "mean_pcg_iters", "speedup", "max_extrema"],
         stack_rows,
     )
     return am_rows, fin_rows, stack_rows
@@ -665,6 +691,65 @@ def run_wfc_benchmark(n_seeds: int = 40) -> list[dict]:
     return rows
 
 
+def run_brps_graded_lattice_benchmark() -> list[dict]:
+    """Benchmark 4b: Full-part BRPS-mapped spatially graded VAR-T lattice using Stage 1-5 PullbackMap & J_Phi."""
+    presets = get_presets()
+    p_ecc = presets["eccentric_square_annulus"]
+    outer_ecc = (np.asarray(p_ecc["outer"], dtype=np.float64) * 15.0).tolist()
+    holes_ecc = [(np.asarray(h, dtype=np.float64) * 15.0).tolist() for h in p_ecc["holes"]]
+
+    p_lb = presets["solid_l_bracket"]
+    dom_lb = sanitize_domain(p_lb["outer"], ())
+    slit_lb = double_cover_slit_polygon(extract_medial_retract(dom_lb, sample_density=160), half_width=0.45)
+
+    specs = [
+        ("eccentric_bracket_eikonal", outer_ecc, holes_ecc, 1.0, 1.3, 16, 4),
+        ("solid_l_bracket", p_lb["outer"], [slit_lb.tolist()], 0.5, 1.1, 18, 3),
+    ]
+    rows: list[dict] = []
+    for name, outer, holes, lam, hmax, nu, nv in specs:
+        res = run_brps(outer, holes, lam=lam, h_max=hmax)
+        assert res.pullback is not None
+        gl = synthesize_graded_var_t_lattice(res.pullback, nu_cells=nu, nv_cells=nv)
+        rows.append(
+            {
+                "domain": name,
+                "cells": len(gl.cell_zones),
+                "passive_cells": gl.zone_counts.get("passive_pullback", 0),
+                "vart_cells": gl.zone_counts.get("var_t_precompensation", 0),
+                "warn_cells": gl.zone_counts.get("BELTRAMI_CLEARANCE_WARNING", 0),
+                "min_alpha_deg": round(float(np.min(gl.cell_alpha_deg)), 1),
+                "max_mu": round(float(np.max(gl.cell_mu)), 3),
+                "passive_mean_Ex_pct": round(gl.passive_mean_ex_pct, 1),
+                "vart_mean_Ex_pct": round(gl.vart_mean_ex_pct, 1),
+                "passive_min_Ex_pct": round(gl.passive_min_ex_pct, 1),
+                "vart_min_Ex_pct": round(gl.vart_min_ex_pct, 1),
+                "passive_mean_eta": round(gl.passive_mean_eta, 3),
+                "vart_mean_eta": round(gl.vart_mean_eta, 3),
+            }
+        )
+    _write_csv(
+        RESULTS_DIR / "brps_graded_lattice.csv",
+        [
+            "domain",
+            "cells",
+            "passive_cells",
+            "vart_cells",
+            "warn_cells",
+            "min_alpha_deg",
+            "max_mu",
+            "passive_mean_Ex_pct",
+            "vart_mean_Ex_pct",
+            "passive_min_Ex_pct",
+            "vart_min_Ex_pct",
+            "passive_mean_eta",
+            "vart_mean_eta",
+        ],
+        rows,
+    )
+    return rows
+
+
 def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     export_presets_json()
@@ -684,6 +769,8 @@ def main() -> None:
     r_mh = run_multihole_atlas_benchmark()
     print("Running Benchmark 4: Polar-Frame VAR-T Metamaterial Precompensation...")
     r_meta = run_metamaterial_vart_benchmark()
+    print("Running Benchmark 4b: Full-Part BRPS-Mapped Graded VAR-T Lattice...")
+    r_glat = run_brps_graded_lattice_benchmark()
     print("Running Benchmark 5: Structured O-Grid Quality...")
     r_og = run_ogrid_benchmark()
     print("Running Benchmark 6: Periodic WFC Connectivity...")
@@ -725,13 +812,13 @@ def main() -> None:
 
     lines += [
         "",
-        "## 1c. Regime A<->B Switch Jump & Pullback Jacobian Positivity",
-        "| Domain | eps | eps*/D | Switch Linf Jump | det J > 0 (%) | Min Angle (deg) | Mean Angle (deg) |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "## 1c. Regime A<->B Switch Jump (Unblended vs C1 Hermite Blended) & Pullback Jacobian Positivity",
+        "| Domain | eps | eps*/D | Unblended Jump | Blended Jump | det J > 0 (%) | Min Angle (deg) | Mean Angle (deg) |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in r_hdiag:
         lines.append(
-            f"| {r['domain']} | {r['eps_label']} | {r['eps_star_over_D']} | {r['switch_linf_jump']} | {r['pos_det_pct']} | {r['min_shear_angle_deg']} | {r['mean_shear_angle_deg']} |"
+            f"| {r['domain']} | {r['eps_label']} | {r['eps_star_over_D']} | {r['switch_linf_jump']} | {r['blended_linf_jump']} | {r['pos_det_pct']} | {r['min_shear_angle_deg']} | {r['mean_shear_angle_deg']} |"
         )
 
     lines += [
@@ -780,6 +867,18 @@ def main() -> None:
         lines.append(
             f"| {r['alpha_deg']} | {r['beltrami_mu']} | {r['passive_Ex_pct']} | {r['passive_Ey_pct']} | {r['passive_nu_xy']} | {r['passive_eta']} | "
             f"{r['vart_Ex_pct']} | {r['vart_Ey_pct']} | {r['vart_nu_xy']} | {r['vart_eta']} | {r['vart_rho_ratio']} | {r['vart_min_gap']} | {r['vart_min_angle_deg']} | {r['vart_feasible']} |"
+        )
+
+    lines += [
+        "",
+        "## 4b. Full-Part BRPS-Mapped Graded VAR-T Lattice",
+        "| Domain | Cells | Passive | VAR-T | Warn | Min Alpha | Max |mu| | Pas Mean Ex% | VAR-T Mean Ex% | Pas Min Ex% | VAR-T Min Ex% | Pas |eta| | VAR-T |eta| |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for r in r_glat:
+        lines.append(
+            f"| {r['domain']} | {r['cells']} | {r['passive_cells']} | {r['vart_cells']} | {r['warn_cells']} | {r['min_alpha_deg']} | {r['max_mu']} | "
+            f"{r['passive_mean_Ex_pct']} | {r['vart_mean_Ex_pct']} | {r['passive_min_Ex_pct']} | {r['vart_min_Ex_pct']} | {r['passive_mean_eta']} | {r['vart_mean_eta']} |"
         )
 
     lines += [

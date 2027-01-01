@@ -642,3 +642,146 @@ def precompensate_auxetic_cell(
     )
     _PRECOMP_CACHE[cache_key] = res
     return res
+
+
+@dataclass
+class GradedLatticeResult:
+    """Spatially graded BRPS-mapped auxetic lattice evaluated directly from Stage 1-5 J_Phi."""
+
+    struts: list[np.ndarray]
+    strut_widths: list[float]
+    cell_zones: list[str]
+    cell_mu: np.ndarray
+    cell_alpha_deg: np.ndarray
+    passive_mean_ex_pct: float
+    vart_mean_ex_pct: float
+    passive_min_ex_pct: float
+    vart_min_ex_pct: float
+    passive_mean_eta: float
+    vart_mean_eta: float
+    zone_counts: dict[str, int]
+
+
+def synthesize_graded_var_t_lattice(
+    pb_map: PullbackMap,
+    nu_cells: int = 16,
+    nv_cells: int = 4,
+    *,
+    v_min: float = 0.06,
+    v_max: float = 0.94,
+) -> GradedLatticeResult:
+    """Map spatially graded VAR-T auxetic cells through a BRPS PullbackMap using local J_Phi."""
+    # Canonical 4-node re-entrant cell connectivity inside [0, 1]^2 (periodic corners stay connected)
+    th = math.radians(25.0)
+    h_c, l_c = 1.0, 0.65
+    dx_c, dy_c = l_c * math.cos(th), l_c * math.sin(th)
+    lx_ref = 2.0 * dx_c
+    ly_ref = 2.0 * (h_c - dy_c)
+    # Periodic 6-strut primitive cell mapped to [0, 1]^2 fractional coords
+    ref_uv = np.array(
+        [
+            [0.0, 0.0],
+            [0.0, h_c / ly_ref],
+            [dx_c / lx_ref, (h_c - dy_c) / ly_ref],
+            [dx_c / lx_ref, dy_c / ly_ref],
+        ],
+        dtype=np.float64,
+    )
+    beams = [
+        (0, 1, 0, 0),
+        (1, 2, 0, 0),
+        (2, 1, 1, 0),
+        (2, 3, 0, 1),
+        (3, 0, 0, 0),
+        (3, 0, 1, 0),
+    ]
+
+    struts: list[np.ndarray] = []
+    strut_widths: list[float] = []
+    cell_zones: list[str] = []
+    mus: list[float] = []
+    alphas: list[float] = []
+    pas_ex: list[float] = []
+    vt_ex: list[float] = []
+    pas_eta: list[float] = []
+    vt_eta: list[float] = []
+
+    du_fd, dv_fd = 0.012, 0.012
+    for iu in range(nu_cells):
+        for iv in range(nv_cells):
+            uc = (iu + 0.5) / float(nu_cells)
+            vc = v_min + (v_max - v_min) * (iv + 0.5) / float(nv_cells)
+            p_up = pb_map.eval_single(uc + du_fd, vc)
+            p_um = pb_map.eval_single(uc - du_fd, vc)
+            p_vp = pb_map.eval_single(uc, min(1.0, vc + dv_fd))
+            p_vm = pb_map.eval_single(uc, max(0.0, vc - dv_fd))
+            if any(x is None for x in (p_up, p_um, p_vp, p_vm)):
+                continue
+
+            e1 = (p_up - p_um) / (2.0 * du_fd)
+            e2 = (p_vp - p_vm) / max(min(1.0, vc + dv_fd) - max(0.0, vc - dv_fd), 1e-9)
+            a1 = e1 / max(float(np.linalg.norm(e1)), 1e-9)
+            a2 = e2 / max(float(np.linalg.norm(e2)), 1e-9)
+            F_cell = np.column_stack([a1, a2])
+            if float(np.linalg.det(F_cell)) < 0.0:
+                F_cell[:, 1] = -F_cell[:, 1]
+
+            zone, mu, alpha_deg, _ = evaluate_beltrami_policy(F_cell)
+            eff_a = min(alpha_deg, 180.0 - alpha_deg)
+            cell_zones.append(zone)
+            mus.append(mu)
+            alphas.append(eff_a)
+
+            # Quantize to 5-deg lookup for fast deterministic synthesis
+            a_q = max(45.0, min(90.0, round(eff_a / 5.0) * 5.0))
+            phi = math.radians((90.0 - a_q) / 2.0)
+            Fq = np.array([[math.cos(phi), math.sin(phi)], [math.sin(phi), math.cos(phi)]], dtype=np.float64)
+            rp = precompensate_auxetic_cell(Fq, mode="passive")
+            rv = precompensate_auxetic_cell(Fq, mode="var_t")
+            pas_ex.append(rp.e_x_recovery_pct)
+            vt_ex.append(rv.e_x_recovery_pct)
+            pas_eta.append(abs(rp.homogenized["eta_xy_x"]))
+            vt_eta.append(abs(rv.homogenized["eta_xy_x"]))
+
+            # Compute compensated fractional UV node positions (pinning node 0 at cell corner for inter-cell continuity)
+            cell_uv = ref_uv.copy()
+            if zone == "var_t_precompensation":
+                # Convert physical node offsets into fractional cell coords
+                inv_lat = np.linalg.inv(np.column_stack([rv.lattice_vectors[0], rv.lattice_vectors[1]]))
+                for k in range(3):
+                    d_frac = inv_lat @ rv.node_offsets[k]
+                    cell_uv[k + 1] = np.clip(ref_uv[k + 1] + d_frac, 0.02, 0.98)
+            t_vec = rv.strut_widths if zone == "var_t_precompensation" else rp.strut_widths
+
+            for (ni, nj, bx, by), tw in zip(beams, t_vec):
+                u0 = (iu + cell_uv[ni, 0]) / float(nu_cells)
+                v0 = v_min + (v_max - v_min) * (iv + cell_uv[ni, 1]) / float(nv_cells)
+                u1 = (iu + cell_uv[nj, 0] + bx) / float(nu_cells)
+                v1 = v_min + (v_max - v_min) * (iv + cell_uv[nj, 1] + by) / float(nv_cells)
+                if v1 > v_max + 1e-6 or v1 < v_min - 1e-6:
+                    continue
+                us = np.linspace(u0, u1, 3)
+                vs = np.linspace(v0, v1, 3)
+                pts = pb_map.eval_batch(us, vs)
+                if not np.any(np.isnan(pts)):
+                    struts.append(pts)
+                    strut_widths.append(float(tw))
+
+    z_counts: dict[str, int] = {}
+    for z in cell_zones:
+        z_counts[z] = z_counts.get(z, 0) + 1
+
+    return GradedLatticeResult(
+        struts=struts,
+        strut_widths=strut_widths,
+        cell_zones=cell_zones,
+        cell_mu=np.asarray(mus, dtype=np.float64),
+        cell_alpha_deg=np.asarray(alphas, dtype=np.float64),
+        passive_mean_ex_pct=float(np.mean(pas_ex)) if pas_ex else 0.0,
+        vart_mean_ex_pct=float(np.mean(vt_ex)) if vt_ex else 0.0,
+        passive_min_ex_pct=float(np.min(pas_ex)) if pas_ex else 0.0,
+        vart_min_ex_pct=float(np.min(vt_ex)) if vt_ex else 0.0,
+        passive_mean_eta=float(np.mean(pas_eta)) if pas_eta else 0.0,
+        vart_mean_eta=float(np.mean(vt_eta)) if vt_eta else 0.0,
+        zone_counts=z_counts,
+    )

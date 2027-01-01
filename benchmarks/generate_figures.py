@@ -71,9 +71,9 @@ def _clean_method_tex(raw: str) -> str:
 def _clean_domain_tex(raw: str) -> str:
     mapping = {
         "eccentric_square_annulus": "Eccentric Annulus",
-        "solid_l_bracket": "L-Bracket ($h=0$)",
-        "solid_stadium": "Solid Stadium ($h=0$)",
-        "u_shape": "U-Shape ($h=0$)",
+        "solid_l_bracket": "L-Bracket ($N_h=0$)",
+        "solid_stadium": "Solid Stadium ($N_h=0$)",
+        "u_shape": "U-Shape ($N_h=0$)",
         "dumbbell_alcove": "Dumbbell Alcove",
         "multi_hole_collinear_3": "Collinear 3-Hole",
         "multi_hole_disparate_2": "Disparate 2-Hole",
@@ -111,6 +111,7 @@ def generate_latex_macros_and_tables() -> None:
     stack = _read_csv("stack_25d_speedup.csv")
     mh = _read_csv("multi_hole_atlas.csv")
     meta = _read_csv("metamaterial_homogenization.csv")
+    glat = _read_csv("brps_graded_lattice.csv")
     gmsh = _read_csv("external_gmsh_baseline.csv")
     slicer = _read_csv("external_slicer_baseline.csv")
     wfc = _read_csv("wfc_connectivity.csv")
@@ -194,6 +195,9 @@ def generate_latex_macros_and_tables() -> None:
     r_m50 = _find(meta, alpha_deg="50.0")
     r_m45 = _find(meta, alpha_deg="45.0")
 
+    r_gl_ecc = _find(glat, domain="eccentric_bracket_eikonal")
+    r_gl_lb = _find(glat, domain="solid_l_bracket")
+
     r_ca_brps = _find(gmsh, domain="concentric_annulus", tool="BRPS O-Grid")
     r_ca_gmsh = _find(gmsh, domain="concentric_annulus", tool="Gmsh BoundaryLayer")
     r_af_brps = _find(gmsh, domain="naca0012_airfoil", tool="BRPS O-Grid")
@@ -222,6 +226,7 @@ def generate_latex_macros_and_tables() -> None:
         f"\\newcommand{{\\metricLbVerts}}{{{r_lb_gn0['vertices']}}}",
         f"\\newcommand{{\\metricLbFaces}}{{{r_lb_gn0['faces']}}}",
         f"\\newcommand{{\\metricLbBoxCoxLinf}}{{{r_lb_h2['linf_to_uH']}}}",
+        f"\\newcommand{{\\metricLbGnVeErr}}{{{r_lb_gn0['linf_to_vE']}}}",
         f"\\newcommand{{\\metricLbGnRatio}}{{{r_lb_gn0['p95_p5_ratio']}}}",
         f"\\newcommand{{\\metricDbVerts}}{{{r_db_ve['vertices']}}}",
         f"\\newcommand{{\\metricDbFaces}}{{{r_db_ve['faces']}}}",
@@ -256,6 +261,7 @@ def generate_latex_macros_and_tables() -> None:
         f"\\newcommand{{\\metricScaleVsPHarm}}{{{sc_vs_p8:.1f}\\times}}",
         f"\\newcommand{{\\metricSwitchEccEps}}{{{float(r_hd_ecc0['eps_star_over_D']):.3f}D}}",
         f"\\newcommand{{\\metricSwitchEccJump}}{{{float(r_hd_ecc0['switch_linf_jump']):.4f}}}",
+        f"\\newcommand{{\\metricBlendEccJump}}{{{float(r_hd_ecc0['blended_linf_jump']):.5f}}}",
         f"\\newcommand{{\\metricSwitchDbEps}}{{{float(r_hd_db0['eps_star_over_D']):.3f}D}}",
         f"\\newcommand{{\\metricSwitchDbJump}}{{{float(r_hd_db0['switch_linf_jump']):.4f}}}",
         f"\\newcommand{{\\metricJacLbPosPct}}{{{float(r_hd_lb0['pos_det_pct']):.1f}\\%}}",
@@ -279,10 +285,12 @@ def generate_latex_macros_and_tables() -> None:
         f"\\newcommand{{\\metricEcConcRetractions}}{{{int(float(r_ec_co['retractions']))}}}",
         f"\\newcommand{{\\metricArachneBrpsTime}}{{{float(r_sl_brps['layer_time_s']):.2f}}}",
         f"\\newcommand{{\\metricArachneBrpsVoid}}{{{r_sl_brps['void_pct']}\\%}}",
+        f"\\newcommand{{\\metricArachneBrpsOverfill}}{{{r_sl_brps['overfill_pct']}\\%}}",
         f"\\newcommand{{\\metricArachneTime}}{{{float(r_sl_ar['layer_time_s']):.2f}}}",
         f"\\newcommand{{\\metricArachneRetractions}}{{{r_sl_ar['retractions']}}}",
         f"\\newcommand{{\\metricArachneTravel}}{{{float(r_sl_ar['travel_mm']):.1f}}}",
         f"\\newcommand{{\\metricArachneVoid}}{{{r_sl_ar['void_pct']}\\%}}",
+        f"\\newcommand{{\\metricArachneOverfill}}{{{r_sl_ar['overfill_pct']}\\%}}",
         f"\\newcommand{{\\metricArachneSavedPct}}{{{ar_saved_pct:.1f}\\%}}",
         f"\\newcommand{{\\metricFinFixedPrintable}}{{{r_fin_fix['printable_pct']}\\%}}",
         f"\\newcommand{{\\metricFinFixedVoid}}{{{r_fin_fix['void_area_pct']}\\%}}",
@@ -294,10 +302,26 @@ def generate_latex_macros_and_tables() -> None:
         f"\\newcommand{{\\metricFinTransitions}}{{{r_fin_tb['transitions']}}}",
         f"\\newcommand{{\\metricFinTBMinW}}{{{r_fin_tb['min_width_mm']}}}",
         f"\\newcommand{{\\metricFinTBMaxW}}{{{r_fin_tb['max_width_mm']}}}",
+        f"\\newcommand{{\\metricStackVerts}}{{{r_st_base['vertices_per_layer']}}}",
         f"\\newcommand{{\\metricStackBaseMs}}{{{r_st_base['total_time_ms']}}}",
         f"\\newcommand{{\\metricStackAccelMs}}{{{r_st_acc['total_time_ms']}}}",
         f"\\newcommand{{\\metricStackSpeedup}}{{{r_st_acc['speedup']}\\times}}",
         f"\\newcommand{{\\metricStackPcgIters}}{{{r_st_acc['mean_pcg_iters']}}}",
+        f"\\newcommand{{\\metricGradedEccCells}}{{{r_gl_ecc['cells']}}}",
+        f"\\newcommand{{\\metricGradedEccPas}}{{{r_gl_ecc['passive_cells']}}}",
+        f"\\newcommand{{\\metricGradedEccVart}}{{{r_gl_ecc['vart_cells']}}}",
+        f"\\newcommand{{\\metricGradedEccMinAlpha}}{{{r_gl_ecc['min_alpha_deg']}^\\circ}}",
+        f"\\newcommand{{\\metricGradedEccMeanExPas}}{{{r_gl_ecc['passive_mean_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricGradedEccMeanExVart}}{{{r_gl_ecc['vart_mean_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricGradedEccMinExPas}}{{{r_gl_ecc['passive_min_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricGradedEccMinExVart}}{{{r_gl_ecc['vart_min_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricGradedEccEtaPas}}{{{r_gl_ecc['passive_mean_eta']}}}",
+        f"\\newcommand{{\\metricGradedEccEtaVart}}{{{r_gl_ecc['vart_mean_eta']}}}",
+        f"\\newcommand{{\\metricGradedLbCells}}{{{r_gl_lb['cells']}}}",
+        f"\\newcommand{{\\metricGradedLbWarn}}{{{r_gl_lb['warn_cells']}}}",
+        f"\\newcommand{{\\metricGradedLbMinAlpha}}{{{r_gl_lb['min_alpha_deg']}^\\circ}}",
+        f"\\newcommand{{\\metricGradedLbMinExPas}}{{{r_gl_lb['passive_min_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricGradedLbMinExVart}}{{{r_gl_lb['vart_min_Ex_pct']}\\%}}",
         f"\\newcommand{{\\metricMHColUnconDn}}{{{r_mh_c_u['min_dn_u']}}}",
         f"\\newcommand{{\\metricMHColLpDn}}{{{r_mh_c_l['min_dn_u']}}}",
         f"\\newcommand{{\\metricMHDispUnconDn}}{{{r_mh_d_u['min_dn_u']}}}",
@@ -332,6 +356,9 @@ def generate_latex_macros_and_tables() -> None:
         f"\\newcommand{{\\metricVarTSixtyAng}}{{{r_m60['vart_min_angle_deg']}^\\circ}}",
         f"\\newcommand{{\\metricVarTFiftyFiveEx}}{{{r_m55['vart_Ex_pct']}\\%}}",
         f"\\newcommand{{\\metricVarTFiftyEx}}{{{r_m50['vart_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricVarTFiftySpecEx}}{{{r_m50['vart_spec_Ex_pct']}\\%}}",
+        f"\\newcommand{{\\metricVarTFiftyRho}}{{{r_m50['vart_rho_ratio']}}}",
+        f"\\newcommand{{\\metricPassiveFiftyEx}}{{{r_m50['passive_Ex_pct']}\\%}}",
         f"\\newcommand{{\\metricVarTFiftyFiveAng}}{{{r_m55['vart_min_angle_deg']}^\\circ}}",
         f"\\newcommand{{\\metricVarTFiftyAng}}{{{r_m50['vart_min_angle_deg']}^\\circ}}",
         f"\\newcommand{{\\metricPassiveSixtyFiveEx}}{{{r_m65['passive_Ex_pct']}\\%}}",
@@ -389,7 +416,7 @@ def generate_latex_macros_and_tables() -> None:
         r"\footnotesize",
         r"\caption{Cold-run solver comparison on Eccentric Annulus ($V="
         + r_lap_ecc["vertices"]
-        + r"$), non-convex Solid L-Bracket ($h=0$, $V="
+        + r"$), non-convex Solid L-Bracket ($N_h=0$, $V="
         + r_lb_gn0["vertices"]
         + r"$, five core solvers), and Dumbbell Alcove ($V="
         + r_db_ve["vertices"]
@@ -403,7 +430,7 @@ def generate_latex_macros_and_tables() -> None:
     ]
     dom_order = [
         ("eccentric_square_annulus", "Ecc. Annulus", keep_methods_full),
-        ("solid_l_bracket", r"L-Bracket ($h=0$)", keep_methods_lb),
+        ("solid_l_bracket", r"L-Bracket ($N_h=0$)", keep_methods_lb),
         ("dumbbell_alcove", "Dumbbell Alcove", keep_methods_full),
     ]
     for di, (dkey, dlbl, mlist) in enumerate(dom_order):
@@ -457,9 +484,9 @@ def generate_latex_macros_and_tables() -> None:
     t3_mh += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     (TABLES_DIR / "tab_multihole.tex").write_text("\n".join(t3_mh) + "\n")
 
-    # Table 3 (in Sec 5.2): Compact single-column AM Kinematics (4 parts + PrusaSlicer 2.7.2 Arachne external baseline)
+    # Table 3 (in Sec 5.2): Compact single-column AM Kinematics (physically matched 0.40 mm nozzle tracks + PrusaSlicer Arachne)
     part_short = {
-        "Solid L-Bracket (h=0)": r"L-Brkt ($h=0$)",
+        "Solid L-Bracket (h=0)": r"L-Brkt ($N_h=0$)",
         "Annular Bracket": "Annular",
         "Square Bracket (90° Corners)": r"Square $90^\circ$",
         "Eccentric Annulus": "Eccentric",
@@ -468,7 +495,7 @@ def generate_latex_macros_and_tables() -> None:
         r"\begin{table}[!ht]",
         r"\centering",
         r"\footnotesize",
-        r"\caption{Simulated Klipper kinematics ($150$\,mm/s, $5000$\,mm/s$^2$, $0.14$\,s seam overhead) on a non-convex L-bracket (L-Brkt, $h=0$), three brackets, and external (Ext.) PrusaSlicer 2.7.2 Arachne ($0.20$\,mm layer, $M=36$, $0.16\%$ vs.\ $2.71\%$ void). Columns report track count ($M$), layer time, time saved (Save), retractions (Ret.), travel in mm (Trv.), and self-intersections (Int.).}",
+        r"\caption{Simulated Klipper kinematics ($0.40$\,mm nozzle, $150$\,mm/s, $5000$\,mm/s$^2$, $0.14$\,s seam overhead) with sealed boundary rings on a non-convex L-bracket (L-Brkt, $N_h=0$), three brackets, and external (Ext.) PrusaSlicer 2.7.2 Arachne ($0.20$\,mm layer, $M=36$, matched $0.16\%$ void). Columns report tracks ($M$), layer time, savings (Save), retractions (Ret.), travel in mm (Trv.), and self-intersections (Int.).}",
         r"\label{tab:am_kinematics}",
         r"\setlength{\tabcolsep}{2.2pt}",
         r"\begin{tabular}{lrlrrrrr}",
@@ -623,7 +650,7 @@ def generate_figures() -> None:
     gmsh = _read_csv("external_gmsh_baseline.csv")
     mh = _read_csv("multi_hole_atlas.csv")
 
-    from backends.metamaterial import precompensate_auxetic_cell
+    from backends.metamaterial import precompensate_auxetic_cell, synthesize_graded_var_t_lattice
     from backends.ogrid import generate_ogrid
     from backends.spiralizer import generate_spiral_path, hysteresis_t_branching, mat_nearest_quantization
     from core.hygiene import sanitize_domain
@@ -834,7 +861,7 @@ def generate_figures() -> None:
     ax0.set_aspect("equal")
     ax0.set_xlabel("x (mm)")
     ax0.set_ylabel("y (mm)")
-    ax0.set_title(r"(a) Solid L-Bracket ($h=0$)")
+    ax0.set_title(r"(a) Solid L-Bracket ($N_h=0$)")
 
     # Panels (b) & (c): Dumbbell Alcove Exact v_E vs Oberman AMLE
     last_cf = None
@@ -981,22 +1008,23 @@ def generate_figures() -> None:
         ax2.text(b.get_x() + b.get_width() / 2, val + max(times_s) * 0.03, f"{val:.0f} ms", ha="center", va="bottom", fontsize=7.6)
     ax2.set_ylim(0, max(times_s) * 1.18)
     ax2.set_ylabel("20-layer stack solve time (ms)")
-    ax2.set_title(f"(b) 2.5D Stack ({stack[1]['speedup']}x speedup)")
+    ax2.set_title(f"(b) 2.5D Stack (V={stack[0]['vertices_per_layer']}/layer, {stack[1]['speedup']}x)")
     ax2.grid(True, axis="y", alpha=0.25)
     fig.savefig(FIGURES_DIR / "fig5_am_tapering_and_stack.pdf")
     plt.close(fig)
 
     # =========================================================================
-    # Fig 6: Matched-Angle (65 deg) 2D Auxetic Cells + Specific Stiffness & Coupling
+    # Fig 6: Matched-Angle (65 deg) Cells + Real BRPS-Mapped Graded Bracket + Curves
     # =========================================================================
-    fig = plt.figure(figsize=(7.0, 3.65), constrained_layout=True)
-    gs = fig.add_gridspec(2, 6, height_ratios=[0.95, 1.2])
+    fig = plt.figure(figsize=(7.0, 3.85), constrained_layout=True)
+    gs = fig.add_gridspec(2, 4, height_ratios=[0.98, 1.22])
 
-    ax_c1 = fig.add_subplot(gs[0, 0:2])
-    ax_c2 = fig.add_subplot(gs[0, 2:4])
-    ax_c3 = fig.add_subplot(gs[0, 4:6])
-    ax_ex = fig.add_subplot(gs[1, 0:3])
-    ax_et = fig.add_subplot(gs[1, 3:6])
+    ax_c1 = fig.add_subplot(gs[0, 0])
+    ax_c2 = fig.add_subplot(gs[0, 1])
+    ax_c3 = fig.add_subplot(gs[0, 2])
+    ax_c4 = fig.add_subplot(gs[0, 3])
+    ax_ex = fig.add_subplot(gs[1, 0:2])
+    ax_et = fig.add_subplot(gs[1, 2:4])
 
     def _shear_F(alpha_deg: float) -> np.ndarray:
         phi = math.radians((90.0 - alpha_deg) / 2.0)
@@ -1006,9 +1034,27 @@ def generate_figures() -> None:
     r65p = precompensate_auxetic_cell(_shear_F(65.0), mode="passive")
     r65v = precompensate_auxetic_cell(_shear_F(65.0), mode="var_t")
 
-    _draw_auxetic_cell(ax_c1, r90.compensated_nodes, r90.lattice_vectors[0], r90.lattice_vectors[1], r90.strut_widths, r"(a) Ref. $90^\circ$ ($t=0.060$)", "#0f172a")
-    _draw_auxetic_cell(ax_c2, r65p.compensated_nodes, r65p.lattice_vectors[0], r65p.lattice_vectors[1], r65p.strut_widths, r"(b) Passive $65^\circ$ ($|\mu|=0.222$)", "#ef4444")
-    _draw_auxetic_cell(ax_c3, r65v.compensated_nodes, r65v.lattice_vectors[0], r65v.lattice_vectors[1], r65v.strut_widths, r"(c) VAR-T $65^\circ$ ($|\mu|=0.222$)", "#0284c7")
+    _draw_auxetic_cell(ax_c1, r90.compensated_nodes, r90.lattice_vectors[0], r90.lattice_vectors[1], r90.strut_widths, r"(a) Ref. $90^\circ$ ($t_0=0.060$)", "#0f172a")
+    _draw_auxetic_cell(ax_c2, r65p.compensated_nodes, r65p.lattice_vectors[0], r65p.lattice_vectors[1], r65p.strut_widths, r"(b) Passive $65^\circ$", "#ef4444")
+    _draw_auxetic_cell(ax_c3, r65v.compensated_nodes, r65v.lattice_vectors[0], r65v.lattice_vectors[1], r65v.strut_widths, r"(c) VAR-T $65^\circ$", "#0284c7")
+
+    # Panel (d): Actual Stage 1-5 BRPS-mapped spatially graded VAR-T Eccentric Bracket
+    res_gl = run_brps(outer_mm, holes_mm, lam=1.0, h_max=1.3)
+    assert res_gl.pullback is not None
+    gl_ecc = synthesize_graded_var_t_lattice(res_gl.pullback, nu_cells=16, nv_cells=4)
+    ax_c4.plot(op[:, 0], op[:, 1], color="#64748b", lw=0.8)
+    ax_c4.plot(hp[:, 0], hp[:, 1], color="#64748b", lw=0.8)
+    for st_pts, tw in zip(gl_ecc.struts, gl_ecc.strut_widths):
+        col_s = "#0284c7" if abs(tw - 0.06) > 0.002 else "#0f172a"
+        ax_c4.plot(st_pts[:, 0], st_pts[:, 1], color=col_s, lw=max(0.55, tw * 14.0), solid_capstyle="round")
+    ax_c4.set_aspect("equal")
+    ax_c4.set_xlim(-17, 17)
+    ax_c4.set_ylim(-17, 17)
+    ax_c4.set_xticks([])
+    ax_c4.set_yticks([])
+    ax_c4.set_title("(d) BRPS Graded Bracket", fontsize=8.3)
+    for sp in ax_c4.spines.values():
+        sp.set_color("#cbd5e1")
 
     alphas = np.array([float(r["alpha_deg"]) for r in meta])
     pas_ex = np.array([float(r["passive_Ex_pct"]) for r in meta])
@@ -1019,26 +1065,28 @@ def generate_figures() -> None:
 
     ax_ex.axvspan(45, 65, color="#ef4444", alpha=0.10)
     ax_ex.axvspan(65, 84, color="#10b981", alpha=0.09)
+    ax_ex.axvspan(84, 90, color="#64748b", alpha=0.10)
     ax_ex.plot(alphas, pas_ex, "o--", color="#ef4444", markersize=3.6, label=r"Passive $E_x$")
     ax_ex.plot(alphas, vt_ex, "s-", color="#0284c7", markersize=3.6, label=r"VAR-T $E_x$")
     ax_ex.plot(alphas, vt_spx, "^-.", color="#10b981", markersize=3.6, label=r"VAR-T $E_x/\rho$")
     ax_ex.axhline(100.0, color="#0f172a", linestyle=":", linewidth=0.8)
     ax_ex.set_xlabel(r"Shear angle $\alpha$ ($^\circ$)")
     ax_ex.set_ylabel("Relative stiffness (%)")
-    ax_ex.set_title("(d) Raw & Specific Axial Stiffness")
+    ax_ex.set_title("(e) Raw & Specific Axial Stiffness")
     ax_ex.set_ylim(0, 145)
-    ax_ex.legend(loc="upper left", ncol=2, fontsize=6.4, frameon=True, framealpha=0.94)
+    ax_ex.legend(loc="upper left", ncol=2, fontsize=6.2, frameon=True, framealpha=0.94)
     ax_ex.grid(True, alpha=0.25)
 
     ax_et.axvspan(45, 65, color="#ef4444", alpha=0.10, label=r"Warn ($<65^\circ$)")
-    ax_et.axvspan(65, 84, color="#10b981", alpha=0.09, label="Feasible VAR-T")
+    ax_et.axvspan(65, 84, color="#10b981", alpha=0.09, label=r"VAR-T ($65$-$84^\circ$)")
+    ax_et.axvspan(84, 90, color="#64748b", alpha=0.10, label=r"Passive ($84$-$90^\circ$)")
     ax_et.plot(alphas, pas_eta, "o--", color="#ef4444", markersize=3.6, label=r"Passive $|\eta_{xy,x}|$")
     ax_et.plot(alphas, vt_eta, "s-", color="#10b981", markersize=3.6, label=r"VAR-T $|\eta_{xy,x}|$")
     ax_et.set_xlabel(r"Shear angle $\alpha$ ($^\circ$)")
     ax_et.set_ylabel(r"Coupling $|\eta_{xy,x}|$")
-    ax_et.set_title("(e) Shear-Extension Coupling")
-    ax_et.set_ylim(-0.15, 4.35)
-    ax_et.legend(loc="upper center", ncol=2, fontsize=6.4, frameon=True, framealpha=0.94)
+    ax_et.set_title("(f) Shear-Extension Coupling")
+    ax_et.set_ylim(-0.15, 4.75)
+    ax_et.legend(loc="upper center", ncol=2, fontsize=5.9, frameon=True, framealpha=0.94)
     ax_et.grid(True, alpha=0.25)
     fig.savefig(FIGURES_DIR / "fig6_metamaterial_vart.pdf")
     plt.close(fig)

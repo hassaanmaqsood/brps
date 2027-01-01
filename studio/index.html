@@ -724,7 +724,7 @@ try {
       <h2>1. The Six-Stage Framework</h2>
       <ol class="stage-list">
         <li><strong>Hygiene:</strong> Snap CAD vertices to 64-bit integers, merge short edges, remove 180&deg; spikes, fix loop winding, and reject self-intersections.</li>
-        <li><strong>Retraction:</strong> Use hole wall &Gamma;<sub>1</sub> directly when h = 1, Q-MAT pruned medial skeletons when h = 0, and harmonic-measure partitioning when h &ge; 2.</li>
+        <li><strong>Retraction:</strong> Use hole wall &Gamma;<sub>1</sub> directly when N<sub>h</sub> = 1, Q-MAT pruned medial skeletons when N<sub>h</sub> = 0, and harmonic-measure partitioning when N<sub>h</sub> &ge; 2.</li>
         <li><strong>Triangulation:</strong> Build a Constrained Delaunay Triangulation and apply intrinsic edge flips until all off-diagonal cotangent weights satisfy L<sub>ij</sub> &le; 0. Use diagonal lumped mass M<sub>L</sub> to keep the M-matrix sign for all &epsilon;.</li>
         <li><strong>Two-Regime Field Solve:</strong> Blend smoothly from Eikonal spacing (&epsilon; = 0) to harmonic angles (&epsilon; &rarr; &infin;).</li>
         <li><strong>Periodic Harmonic 1-Form u:</strong> Cut the shortest edge path &Sigma; from &Gamma;<sub>0</sub> to &Gamma;<sub>1</sub> and minimize Dirichlet energy with exact unit seam jump (u<sup>+</sup> &minus; u<sup>&minus;</sup> = 1 on &Sigma;, L u = b<sub>jump</sub>, one pinned node).</li>
@@ -742,11 +742,11 @@ try {
 
     <section id="verification" class="paper-sec">
       <h2>2. Numerical Verification</h2>
-      <p>On a concentric annulus (r<sub>1</sub> = 0.3, r<sub>2</sub> = 1.0), Box-Cox q-Log converges at O(h<sup>1.99</sup>) in L<sub>2</sub> and reaches 2.00e-6 at N = 128. Across mesh sizes up to V = 8,940 vertices, Box-Cox finishes in 421.28 ms (1.9x faster than two-wall Heat Method at 820.11 ms, 12.9x faster than p = 8 harmonic continuation at 5449.10 ms, vs. 15.9 s for graph AMLE and 39.1 s for Godunov-Newton). Table 1 lists cold-run timings (median of 3 runs after flushing the LU cache) on x86_64 (4 cores).</p>
+      <p>On a concentric annulus (r<sub>1</sub> = 0.3, r<sub>2</sub> = 1.0), Box-Cox q-Log converges at O(h<sup>1.99</sup>) in L<sub>2</sub> and reaches 2.00e-6 at N = 128. A C<sup>1</sup> cubic Hermite blend across [0.5&epsilon;*, &epsilon;*] reduces the Regime A/B boundary switch jump from 0.0770 to 0.00002. Across mesh sizes up to V = 8,940 vertices, Box-Cox finishes in 54.80 ms (3.5x faster than two-wall Heat Method at 190.13 ms, 26.9x faster than p = 8 harmonic continuation at 1474.46 ms, vs. 2.5 s for graph AMLE and 5.9 s for offline Godunov-Newton). Table 1 lists cold-run timings (median of 3 runs after flushing the LU cache) on x86_64 (4 cores).</p>
 
       <div tabindex="0" role="region" aria-labelledby="t1-cap" class="table-wrapper">
         <table>
-          <caption id="t1-cap">Table 1. Cold-run Stage 4 solver comparison on Eccentric Annulus (V = 377), non-convex Solid L-Bracket (h = 0, V = 454), and Dumbbell Alcove (V = 524). "-" marks direct non-iterative solvers.</caption>
+          <caption id="t1-cap">Table 1. Cold-run Stage 4 solver comparison on Eccentric Annulus (V = 377), non-convex Solid L-Bracket (N<sub>h</sub> = 0, V = 454), and Dumbbell Alcove (V = 524). "-" marks direct non-iterative solvers.</caption>
           <thead>
             <tr>
               <th>Domain</th>
@@ -760,22 +760,22 @@ try {
             </tr>
           </thead>
           <tbody>
-            <tr><th>Ecc. Annulus</th><td>Laplace (u<sub>H</sub>)</td><td class="num">3.01</td><td class="num">-</td><td class="num">0.0000</td><td class="num">0.2353</td><td class="num">10.67x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Dir-0 Raw (&epsilon; = 20D)</td><td class="num">3.77</td><td class="num">-</td><td class="num">0.0791</td><td class="num">0.3021</td><td class="num">27.78x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Box-Cox q-Log (&epsilon; = 20D)</td><td class="num">4.46</td><td class="num">-</td><td class="num">0.0002</td><td class="num">0.2353</td><td class="num">10.69x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Box-Cox q-Log (&epsilon; = 0.08D)</td><td class="num">3.89</td><td class="num">-</td><td class="num">0.1382</td><td class="num">0.1357</td><td class="num">4.92x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Godunov-Newton (&epsilon; = 1e-5 D)</td><td class="num">616.11</td><td class="num">4</td><td class="num">0.2289</td><td class="num">0.0082</td><td class="num">3.48x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Godunov-Newton (&epsilon; = 0)</td><td class="num">365.64</td><td class="num">4</td><td class="num">0.2289</td><td class="num">0.0082</td><td class="num">3.48x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Graph 16-dir AMLE</td><td class="num">173.80</td><td class="num">7</td><td class="num">0.2350</td><td class="num">0.0426</td><td class="num">3.87x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>p-Harmonic (p = 8)</td><td class="num">144.89</td><td class="num">29</td><td class="num">0.1978</td><td class="num">0.0641</td><td class="num">4.11x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Heat Method (2-wall)</td><td class="num">15.90</td><td class="num">-</td><td class="num">0.2290</td><td class="num">0.0397</td><td class="num">3.65x</td><td class="num">0</td></tr>
-            <tr><th>Ecc. Annulus</th><td>Exact v<sub>E</sub> (EDT)</td><td class="num">2.67</td><td class="num">-</td><td class="num">0.2353</td><td class="num">0.0000</td><td class="num">3.47x</td><td class="num">0</td></tr>
-            <tr><th>L-Bracket (h = 0)</th><td>Box-Cox q-Log (&epsilon; = 0.08D)</td><td class="num">10.21</td><td class="num">-</td><td class="num">0.0607</td><td class="num">0.1906</td><td class="num">4.84x</td><td class="num">0</td></tr>
-            <tr><th>L-Bracket (h = 0)</th><td>Godunov-Newton (&epsilon; = 0)</td><td class="num">413.02</td><td class="num">3</td><td class="num">0.1552</td><td class="num">0.0138</td><td class="num">3.37x</td><td class="num">0</td></tr>
-            <tr><th>Dumbbell Alcove</th><td>Exact v<sub>E</sub> (EDT)</td><td class="num">15.78</td><td class="num">-</td><td class="num">0.1785</td><td class="num">0.0000</td><td class="num">3.17x</td><td class="num">1</td></tr>
-            <tr><th>Dumbbell Alcove</th><td>Godunov-Newton (&epsilon; = 1e-5 D)</td><td class="num">504.40</td><td class="num">3</td><td class="num">0.1860</td><td class="num">0.0088</td><td class="num">3.21x</td><td class="num">0</td></tr>
-            <tr><th>Dumbbell Alcove</th><td>Godunov-Newton (&epsilon; = 0)</td><td class="num">438.48</td><td class="num">1</td><td class="num">0.1860</td><td class="num">0.0088</td><td class="num">3.21x</td><td class="num">1</td></tr>
-            <tr><th>Dumbbell Alcove</th><td>Graph 16-dir AMLE</td><td class="num">218.89</td><td class="num">10</td><td class="num">0.1806</td><td class="num">0.1403</td><td class="num">15.85x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Laplace (u<sub>H</sub>)</td><td class="num">2.84</td><td class="num">-</td><td class="num">0.0000</td><td class="num">0.2353</td><td class="num">10.67x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Dir-0 Raw (&epsilon; = 20D)</td><td class="num">3.56</td><td class="num">-</td><td class="num">0.0791</td><td class="num">0.3021</td><td class="num">27.78x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Box-Cox q-Log (&epsilon; = 20D)</td><td class="num">3.62</td><td class="num">-</td><td class="num">0.0002</td><td class="num">0.2353</td><td class="num">10.69x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Box-Cox q-Log (&epsilon; = 0.08D)</td><td class="num">3.64</td><td class="num">-</td><td class="num">0.1382</td><td class="num">0.1357</td><td class="num">4.92x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Godunov-Newton (&epsilon; = 1e-5 D)</td><td class="num">209.27</td><td class="num">4</td><td class="num">0.2289</td><td class="num">0.0082</td><td class="num">3.48x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Godunov-Newton (&epsilon; = 0)</td><td class="num">188.49</td><td class="num">4</td><td class="num">0.2289</td><td class="num">0.0082</td><td class="num">3.48x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Graph 16-dir AMLE</td><td class="num">80.03</td><td class="num">7</td><td class="num">0.2350</td><td class="num">0.0426</td><td class="num">3.87x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>p-Harmonic (p = 8)</td><td class="num">67.95</td><td class="num">29</td><td class="num">0.1978</td><td class="num">0.0641</td><td class="num">4.11x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Heat Method (2-wall)</td><td class="num">6.96</td><td class="num">-</td><td class="num">0.2290</td><td class="num">0.0397</td><td class="num">3.65x</td><td class="num">0</td></tr>
+            <tr><th>Ecc. Annulus</th><td>Exact v<sub>E</sub> (EDT)</td><td class="num">1.25</td><td class="num">-</td><td class="num">0.2353</td><td class="num">0.0000</td><td class="num">3.47x</td><td class="num">0</td></tr>
+            <tr><th>L-Bracket (N<sub>h</sub> = 0)</th><td>Box-Cox q-Log (&epsilon; = 0.08D)</td><td class="num">3.46</td><td class="num">-</td><td class="num">0.0607</td><td class="num">0.1906</td><td class="num">4.84x</td><td class="num">0</td></tr>
+            <tr><th>L-Bracket (N<sub>h</sub> = 0)</th><td>Godunov-Newton (&epsilon; = 0)</td><td class="num">194.41</td><td class="num">3</td><td class="num">0.1552</td><td class="num">0.0138</td><td class="num">3.37x</td><td class="num">0</td></tr>
+            <tr><th>Dumbbell Alcove</th><td>Exact v<sub>E</sub> (EDT)</td><td class="num">7.42</td><td class="num">-</td><td class="num">0.1785</td><td class="num">0.0000</td><td class="num">3.17x</td><td class="num">1</td></tr>
+            <tr><th>Dumbbell Alcove</th><td>Godunov-Newton (&epsilon; = 1e-5 D)</td><td class="num">284.10</td><td class="num">3</td><td class="num">0.1860</td><td class="num">0.0088</td><td class="num">3.21x</td><td class="num">0</td></tr>
+            <tr><th>Dumbbell Alcove</th><td>Godunov-Newton (&epsilon; = 0)</td><td class="num">237.35</td><td class="num">1</td><td class="num">0.1860</td><td class="num">0.0088</td><td class="num">3.21x</td><td class="num">1</td></tr>
+            <tr><th>Dumbbell Alcove</th><td>Graph 16-dir AMLE</td><td class="num">112.42</td><td class="num">10</td><td class="num">0.1806</td><td class="num">0.1403</td><td class="num">15.85x</td><td class="num">0</td></tr>
           </tbody>
         </table>
       </div>
@@ -785,10 +785,10 @@ try {
       <h2>3. Three Engineering Validation Tracks</h2>
 
       <h3>Track 1: Additive Manufacturing &amp; 2.5D Stacks</h3>
-      <p>In simulated Klipper CoreXY runs (0.40 mm nozzle, 0.20 mm layer, 150 mm/s cruise, 5000 mm/s<sup>2</sup> accel, 0.14 s seam overhead) on a non-convex solid (h = 0) L-bracket and three closed brackets, single-stroke spirals remove all retractions with zero self-intersections and cut layer time by 10.2% (L-Bracket), 12.8% (Annular), 15.2% (Square 90&deg;), and 15.4% (Eccentric). Against Ubuntu 24.04 PrusaSlicer 2.7.2 Arachne on the 0.20 mm annular bracket (M = 36), BRPS cuts layer time by 3.5% (37.68 s vs. 39.05 s) and removes all 35 retractions and 48.6 mm travel, while Arachne achieves tighter raster fill (0.16% vs. 2.71% void). On a <button class="exp-link" type="button" data-exp="fin">10:1 tapering fin</button>, exact MAT and hysteresis both achieve 100.0% printability across 16 drops (vs. 48.5% fixed M), while hysteresis cuts wavy-channel (3.40 &plusmn; 0.14 mm) chatter from 12 swaps to 0 swaps. On a 20-layer stack, morphed-mesh PCG speeds up solves 7.16x (13072.6 ms to 1825.0 ms). Physical prints remain future work.</p>
+      <p>In simulated Klipper CoreXY runs (0.40 mm nozzle, 0.20 mm layer, 150 mm/s cruise, 5000 mm/s<sup>2</sup> accel, 0.14 s seam overhead) on a non-convex solid (N<sub>h</sub> = 0) L-bracket and three closed brackets with matched ~0.42 mm spacing (M = 12, 36, 22, 22), sealed single-stroke spirals remove all retractions with zero self-intersections and cut layer time by 10.1% (L-Bracket), 12.8% (Annular), 15.9% (Square 90&deg;), and 16.4% (Eccentric). Against Ubuntu 24.04 PrusaSlicer 2.7.2 Arachne on the 0.20 mm annular bracket (M = 36), sealed BRPS cuts layer time by 4.3% (37.38 s vs. 39.05 s), removes all 35 retractions and 48.6 mm travel, and matches PrusaSlicer's 0.16% raster void (1.05% vs. 0.06% ramp overlap). On a <button class="exp-link" type="button" data-exp="fin">10:1 tapering fin</button>, exact MAT and hysteresis both achieve 100.0% printability across 16 drops (vs. 48.5% fixed M), while hysteresis cuts wavy-channel (3.40 &plusmn; 0.14 mm) chatter from 12 swaps to 0 swaps. On a 20-layer stack (V = 212 vertices/layer), morphed-mesh PCG speeds up solves 7.31x (1888.2 ms to 258.4 ms). Physical prints remain future work.</p>
 
       <h3>Track 2: Polar-Frame VAR-T Auxetic Metamaterials</h3>
-      <p>Shear distorts a 90&deg; re-entrant auxetic cell (&nu;<sub>xy</sub> &lt; 0) into a rhombus of angle &alpha;, cutting axial stiffness and causing shear-extension twist (&eta;<sub>xy,x</sub> &ne; 0). Polar-Frame VAR-T optimizes three free periodic nodes and strut widths t &isin; [0.042, 0.095] (0.42-0.95 mm walls for a 10 mm cell) under exact 3&times;3 periodic clearance (&ge; 0.04), length (&ge; 0.22), and joint-angle (&ge; 22.00&deg;) guards. At 65&deg;, raw E<sub>x</sub> = 98.8% (specific E<sub>x</sub>/&rho; = 69.1%, 2.1x passive) while cutting coupling 85x; at 55&deg; and 50&deg; the active 22.00&deg; angle bound cuts stiffness to 44.1% and 23.8%, and 45&deg; physically collides (Gap = &minus;0.095).</p>
+      <p>Shear distorts a 90&deg; re-entrant auxetic cell (&nu;<sub>xy</sub> &lt; 0) into a rhombus of angle &alpha;, cutting axial stiffness and causing shear-extension twist (&eta;<sub>xy,x</sub> &ne; 0). Polar-Frame VAR-T optimizes three free periodic nodes and strut widths t &isin; [0.042, 0.095] (0.42-0.95 mm walls for a 10 mm cell) under exact 3&times;3 periodic clearance (&ge; 0.04), length (&ge; 0.22), and joint-angle (&ge; 22.00&deg;) guards. At 65&deg;, raw E<sub>x</sub> = 98.8% (specific E<sub>x</sub>/&rho; = 69.1%, 2.1x passive) while cutting coupling 85x. Mapped directly through Stages 1-5 on the eccentric bracket (64 cells), VAR-T raises worst-cell E<sub>x</sub> from 57.9% to 92.6% and cuts mean |&eta;<sub>xy,x</sub>| from 1.526 to 0.610. Below 65&deg;, width caps and the 22.00&deg; angle bound cut stiffness to 44.1% at 55&deg; and 23.8% at 50&deg;, and 45&deg; physically collides (Gap = &minus;0.095).</p>
 
       <div tabindex="0" role="region" aria-labelledby="t2-cap" class="table-wrapper">
         <table>
@@ -864,14 +864,14 @@ try {
             </tr>
           </thead>
           <tbody>
-            <tr><th class="num">1</th><td>Dir-0 (0.0791) and Neu-0 saturation</td><td>Solved</td><td>Box-Cox q-Log (0.0002 at &epsilon; = 20D)</td></tr>
+            <tr><th class="num">1</th><td>Dir-0 (0.0791) large-&epsilon; saturation</td><td>Solved</td><td>Box-Cox q-Log (0.0002 at &epsilon; = 20D)</td></tr>
             <tr><th class="num">2</th><td>M-matrix loss, damping, float64 underflow</td><td>Solved</td><td>Lumped M<sub>L</sub> + Godunov-Newton (4 steps)</td></tr>
-            <tr><th class="num">3</th><td>2.5D multi-layer CDT + LU cost</td><td>Solved</td><td>Morphed mesh + lagged-LU PCG (7.16x)</td></tr>
+            <tr><th class="num">3</th><td>2.5D multi-layer CDT + LU cost</td><td>Solved</td><td>Morphed mesh + lagged-LU PCG (7.31x)</td></tr>
             <tr><th class="num">4</th><td>Multi-hole collar reversal (&partial;<sub>n</sub>u &lt; 0)</td><td>Solved</td><td>Collar Cone LP (&gt; 0) + Voronoi Atlas</td></tr>
             <tr><th class="num">5</th><td>Dumbbell alcove v<sub>E</sub> bulb maximum</td><td>Math Limit</td><td>Exact v<sub>E</sub> breaks DMP; AMLE gives 0 ext.</td></tr>
             <tr><th class="num">6</th><td>Fixed-M 10:1 tapering width bound</td><td>Physical Limit</td><td>48.5% printable; T-Branching hits 100.0%</td></tr>
-            <tr><th class="num">7</th><td>Alessandrini-Magnanini h &minus; 1 saddles</td><td>Topological Limit</td><td>Forced globally; isolate per Voronoi patch</td></tr>
-            <tr><th class="num">8</th><td>Auxetic angle floor / clash &lt; 65&deg;</td><td>Geometric Limit</td><td>Recovery to 65&deg;; warn for |&mu;| &gt; 0.222</td></tr>
+            <tr><th class="num">7</th><td>Alessandrini-Magnanini N<sub>h</sub> &minus; 1 saddles</td><td>Topological Limit</td><td>Forced (equal walls); isolate per Voronoi patch</td></tr>
+            <tr><th class="num">8</th><td>Auxetic cap saturation / clash &lt; 65&deg;</td><td>Geometric Limit</td><td>Recovery to 65&deg;; warn for |&mu;| &gt; 0.222</td></tr>
             <tr><th class="num">9</th><td>3D Liouville, Bing's house, hex frames</td><td>3D Limit</td><td>2D/2.5D scope; 3D needs MATTopo inflation</td></tr>
             <tr><th class="num">10</th><td>3-axis CurviSlicer cone &amp; C &minus; 1 jumps</td><td>Kinematic Limit</td><td>Cone bounds; C islands need &ge; C &minus; 1 travels</td></tr>
           </tbody>

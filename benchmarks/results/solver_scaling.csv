@@ -1,25 +1,25 @@
 vertices,faces,method,time_ms
-377,622,Laplace (u_H),2.8
-377,622,H2 Box-Cox (eps=0.08D),12.76
-377,622,Heat Method (2-wall),7.41
-377,622,p-Harmonic (p=8),137.2
-377,622,Oberman 16-dir AMLE,715.62
-377,622,Godunov-Newton (eps=0),1708.85
-1316,2432,Laplace (u_H),24.57
-1316,2432,H2 Box-Cox (eps=0.08D),34.2
-1316,2432,Heat Method (2-wall),117.95
-1316,2432,p-Harmonic (p=8),811.18
-1316,2432,Oberman 16-dir AMLE,4248.44
-1316,2432,Godunov-Newton (eps=0),6167.41
-3866,7428,Laplace (u_H),108.84
-3866,7428,H2 Box-Cox (eps=0.08D),82.56
-3866,7428,Heat Method (2-wall),246.97
-3866,7428,p-Harmonic (p=8),2830.15
-3866,7428,Oberman 16-dir AMLE,6035.13
-3866,7428,Godunov-Newton (eps=0),14560.55
-8940,17388,Laplace (u_H),296.15
-8940,17388,H2 Box-Cox (eps=0.08D),421.28
-8940,17388,Heat Method (2-wall),820.11
-8940,17388,p-Harmonic (p=8),5449.1
-8940,17388,Oberman 16-dir AMLE,15871.96
-8940,17388,Godunov-Newton (eps=0),39075.92
+377,622,Laplace (u_H),2.62
+377,622,H2 Box-Cox (eps=0.08D),3.5
+377,622,Heat Method (2-wall),6.8
+377,622,p-Harmonic (p=8),66.93
+377,622,Oberman 16-dir AMLE,77.95
+377,622,Godunov-Newton (eps=0),183.04
+1316,2432,Laplace (u_H),6.5
+1316,2432,H2 Box-Cox (eps=0.08D),8.17
+1316,2432,Heat Method (2-wall),21.5
+1316,2432,p-Harmonic (p=8),179.87
+1316,2432,Oberman 16-dir AMLE,324.28
+1316,2432,Godunov-Newton (eps=0),875.96
+3866,7428,Laplace (u_H),19.18
+3866,7428,H2 Box-Cox (eps=0.08D),28.15
+3866,7428,Heat Method (2-wall),83.49
+3866,7428,p-Harmonic (p=8),578.84
+3866,7428,Oberman 16-dir AMLE,1120.93
+3866,7428,Godunov-Newton (eps=0),2915.65
+8940,17388,Laplace (u_H),50.3
+8940,17388,H2 Box-Cox (eps=0.08D),54.8
+8940,17388,Heat Method (2-wall),190.13
+8940,17388,p-Harmonic (p=8),1474.46
+8940,17388,Oberman 16-dir AMLE,2455.38
+8940,17388,Godunov-Newton (eps=0),5911.43

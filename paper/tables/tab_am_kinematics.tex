@@ -1,26 +1,26 @@
 \begin{table}[!ht]
 \centering
 \footnotesize
-\caption{Simulated Klipper kinematics ($150$\,mm/s, $5000$\,mm/s$^2$, $0.14$\,s seam overhead) on a non-convex L-bracket (L-Brkt, $h=0$), three brackets, and external (Ext.) PrusaSlicer 2.7.2 Arachne ($0.20$\,mm layer, $M=36$, $0.16\%$ vs.\ $2.71\%$ void). Columns report track count ($M$), layer time, time saved (Save), retractions (Ret.), travel in mm (Trv.), and self-intersections (Int.).}
+\caption{Simulated Klipper kinematics ($0.40$\,mm nozzle, $150$\,mm/s, $5000$\,mm/s$^2$, $0.14$\,s seam overhead) with sealed boundary rings on a non-convex L-bracket (L-Brkt, $N_h=0$), three brackets, and external (Ext.) PrusaSlicer 2.7.2 Arachne ($0.20$\,mm layer, $M=36$, matched $0.16\%$ void). Columns report tracks ($M$), layer time, savings (Save), retractions (Ret.), travel in mm (Trv.), and self-intersections (Int.).}
 \label{tab:am_kinematics}
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{lrlrrrrr}
 \toprule
 Part & $M$ & Path & Time (s) & Save & Ret. & Trv. & Int. \\
 \midrule
-L-Brkt ($h=0$) & 8 & Spiral & 9.06 & 10.2\% & 0 & 0.0 & 0 \\
-L-Brkt ($h=0$) & 8 & Loops & 10.09 & 0.0\% & 7 & 5.9 & 0 \\
+L-Brkt ($N_h=0$) & 12 & Spiral & 13.52 & 10.1\% & 0 & 0.0 & 0 \\
+L-Brkt ($N_h=0$) & 12 & Loops & 15.04 & 0.0\% & 11 & 7.2 & 0 \\
 \midrule
-Annular & 16 & Spiral & 15.90 & 12.8\% & 0 & 0.0 & 0 \\
-Annular & 16 & Loops & 18.23 & 0.0\% & 15 & 12.8 & 0 \\
+Annular & 36 & Spiral & 37.38 & 12.8\% & 0 & 0.0 & 0 \\
+Annular & 36 & Loops & 42.89 & 0.0\% & 35 & 14.6 & 0 \\
 \midrule
-Square $90^\circ$ & 12 & Spiral & 9.19 & 15.2\% & 0 & 0.0 & 0 \\
-Square $90^\circ$ & 12 & Loops & 10.83 & 0.0\% & 11 & 9.2 & 0 \\
+Square $90^\circ$ & 22 & Spiral & 16.24 & 15.9\% & 0 & 0.0 & 0 \\
+Square $90^\circ$ & 22 & Loops & 19.31 & 0.0\% & 21 & 11.8 & 0 \\
 \midrule
-Eccentric & 12 & Spiral & 9.00 & 15.4\% & 0 & 0.0 & 0 \\
-Eccentric & 12 & Loops & 10.64 & 0.0\% & 11 & 16.9 & 0 \\
+Eccentric & 22 & Spiral & 15.98 & 16.4\% & 0 & 0.0 & 0 \\
+Eccentric & 22 & Loops & 19.11 & 0.0\% & 21 & 21.0 & 0 \\
 \midrule
-Annular (Ext.) & 36 & BRPS & 37.68 & 3.5\% & 0 & 0.0 & 0 \\
+Annular (Ext.) & 36 & BRPS & 37.38 & 4.3\% & 0 & 0.0 & 0 \\
 Annular (Ext.) & 36 & Arachne & 39.05 & 0.0\% & 35 & 48.6 & 0 \\
 \bottomrule
 \end{tabular}
