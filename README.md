@@ -1,6 +1,7 @@
 # BRPS — Boundary-to-Retract Pullback Synthesis (`v0.1`)
 
 [![Reproducibility CI](https://github.com/hassaanmaqsood/brps/actions/workflows/reproduce.yml/badge.svg)](https://github.com/hassaanmaqsood/brps/actions/workflows/reproduce.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25871478.svg)](https://doi.org/10.5281/zenodo.25871478)
 [![Interactive Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-0C71E4)](https://hassaanmaqsood.github.io/brps/)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0003--2328--7027-18181B)](https://orcid.org/0000-0003-2328-7027)
 [![License: MIT / CC-BY-4.0](https://img.shields.io/badge/License-MIT%20%2F%20CC--BY--4.0-18181B)](LICENSE)
@@ -45,7 +46,9 @@ make all
 
 ## Citation & Archival Preprint
 
-Metadata is provided in [CITATION.cff](CITATION.cff) and [.zenodo.json](.zenodo.json) (ORCID: [https://orcid.org/0000-0003-2328-7027](https://orcid.org/0000-0003-2328-7027)).
+- **Zenodo Concept DOI (all versions):** [https://doi.org/10.5281/zenodo.25871478](https://doi.org/10.5281/zenodo.25871478)
+- **Author ORCID:** [https://orcid.org/0000-0003-2328-7027](https://orcid.org/0000-0003-2328-7027)
+- Citation metadata is provided in [CITATION.cff](CITATION.cff) and [.zenodo.json](.zenodo.json).
 
 ## Licensing
 

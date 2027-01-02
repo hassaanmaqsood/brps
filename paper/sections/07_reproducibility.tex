@@ -1,7 +1,7 @@
 \section{Reproducibility and Software Availability}
 \label{sec:reproducibility}
 
-The BRPS Python package, test suite, benchmark scripts, and browser studio are open source at \url{https://github.com/hassaanmaqsood/brps}. We also archive the full repository on Zenodo as a preprint and software release. Code uses the MIT license, while datasets and figures use CC-BY-4.0. We pin all Python and Gmsh packages in \texttt{pyproject.toml} and \texttt{uv.lock}. Running \texttt{make all} executes four steps in order:
+The BRPS Python package, test suite, benchmark scripts, and browser studio are open source at \url{https://github.com/hassaanmaqsood/brps}. All releases are archived permanently on Zenodo at \url{https://doi.org/10.5281/zenodo.25871478}. Code uses the MIT license, while datasets and figures use CC-BY-4.0. We pin all Python and Gmsh packages in \texttt{pyproject.toml} and \texttt{uv.lock}. Running \texttt{make all} executes four steps in order:
 \begin{enumerate}
   \item \texttt{make verify}: Runs 32 \texttt{pytest} tests covering convergence, maximum principles, saddles, $N_h=0$ retraction, multi-hole LP, VAR-T, 2.5D speedup, and airfoil Jacobians.
   \item \texttt{make reproduce}: Builds JSON presets, binary STL models, CSV benchmark logs, and \texttt{SUMMARY.md}.
